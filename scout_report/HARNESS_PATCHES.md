@@ -425,3 +425,70 @@ on inventory ALE, a matched strong reader shows 2x (§6 said 1.0x vs 2.5x under
 the old alignment and matcher). Location accuracy is saturated at 96 to 99% for
 every pair and is no longer a useful cross-model statistic on these models; it
 stays in the tables as a sanity check.
+
+### 7.3 P3b result and P3c amendment (2026-12-04)
+
+**P3b outcome** (`tales_p3b_infoseek10_guard_20261204`, haiku, zork1, seeds 0-4,
+$0.79 billed [verified from OpenRouter usage delta]). Prediction 1 failed:
+seed 3 died on an injected turn again, at step 35. The guard did not fire
+because the thief's approach is announced as "Your sword is glowing with a
+faint blue glow", and the pre-registered regex only matched "sword glow" or
+"has begun to glow". The injected `inventory` gave the thief a free turn and he
+killed the agent in it. All five P3b runs ended in death (troll 1, thief 2,
+drowning 1, injected-turn thief 1), mean score 32.4 vs P3 38.6 and baseline
+38.8; four of the five deaths were on agent turns and are the actor's own
+combat-seeking, not the harness. Deferrals 31 of 112 due checks (28%, more than
+the 10% predicted, because the guard also fires on the thief's room text once
+he is following the agent). Probed below with the rest.
+
+**P3c, guard v2 (pre-registered before launch).** Regex amended to match any
+"sword ... glow" phrasing within 30 characters and the thief's room description
+("Someone carrying a large bag", "suspicious-looking individual"). Offline
+replay on the 10 P3 runs: 23 of 167 injections (14%) deferred, both fatal
+injections caught; on the P3b seed-3 transcript the guard fires at step 34
+[verified]. Grid: same as P3b, run_id `tales_p3c_infoseek10_guard2_20261204`,
+budget $2.40 (P3b billed $0.79 because every run died early). Predictions as
+§7.1 with 1 restated: zero deaths on injected turns across 5 seeds. If a death
+on an injected turn still occurs, the text-only guard is declared insufficient
+and the next variant reads the engine's villain state (reclassified M3-assisted).
+
+### 7.4 P3b and P3c results (2026-12-05) [verified, `scout/patch_verdicts_v3.json`]
+
+| condition | n | score (min-max) | Mtok/run | ALE-first/probe | total ALE/probe | persisted/contradiction | latency med | deaths on injected turn | deaths on agent turn | deferred checks |
+|---|---|---|---|---|---|---|---|---|---|---|
+| baseline | 10 | 38.8 (29-49) | 2.72 | 0.09 | 1.27 | 20/1079 (1.9%) | 46 | - | 5/10 | - |
+| P3 infoseek10 | 5 | 38.6 (30-49) | 2.52 | 0.00 | 0.03 | 8/689 (1.2%) | 6 | 1/5 | 2/5 | 0 |
+| P3b guard v1 | 5 | 32.4 (25-39) | 0.60 | 0.01 | 0.14 | 9/266 (3.4%) | 17 | 1/5 | 4/5 | 31 |
+| P3c guard v2 | 5 | 35.6 (25-49) | 1.90 | 0.01 | 0.17 | 15/484 (3.1%) | 10 | 0/5 | 3/5 | 23 |
+
+Against the §7.3 predictions: (1) holds for P3c, zero deaths on injected turns
+over 5 seeds and 63 injections; (2) fails, mean score 35.6 is 3.2 below baseline
+and 3.0 below P3, with three deaths on agent turns (troll fights at steps 30 to
+60), which is the branch the pre-registration named "info-seek does not cause
+combat deaths but does not prevent them either"; (3) ALE-first and latency hold,
+persisted/contradiction does not (3.1% vs 1.9%, on 15 episodes); (4) deferrals
+27% of due checks, above the 14% replay estimate because the guard keeps firing
+while the thief follows the agent; (5) P3c is the M1 reference condition for the
+guard, and the P3 numbers stay as the unguarded ablation.
+
+Two caveats that matter more than the table. First, haiku's combat deaths are
+the dominant end-of-run event in every condition (5 of 10 baseline runs, 10 of
+15 P3-family runs), so a 5-seed score mean on this actor is mostly a count of
+who picked a fight with the troll. Score differences under 5 points between
+P3 variants are inside that noise. Second, total ALE per probe under the P3
+family (0.03 to 0.17 vs 1.27) is partly a property of the probe, not the actor:
+the injected inventory listing sits in the same window the reader sees, so the
+reader can copy it. The probe measures what a correct belief would be given the
+evidence in context; it cannot separate "the actor's belief improved" from "the
+evidence is now in the window". ALE-persisted (acting against evidence already
+seen) is the statistic that does not have this problem, and on it the P3 family
+is inconclusive at this n. The v2 matcher's P3 figure (0.43/probe, §6) was
+mostly the reader echoing "The glass bottle contains: a quantity of water" from
+the injected listing, which is why v2.1 moved P3 far more than baseline.
+
+Seed 3 of P3c was cut at agent step 267 by ten consecutive OpenRouter connection
+errors and resumed to 300 from the saved log (deterministic replay); the grid
+ran 15 hours wall-clock for that reason. Billed: P3b $0.79, P3c about $2.26
+including its probe replay [verified from OpenRouter usage deltas]. Plot:
+`scout/plots_out_tales/multiseed/p3_variants_haiku.png` (n-alive panel shows
+the deaths).
