@@ -497,3 +497,12 @@ gemini second judge, ~$3); P1 K sweep; commit.
 - Balances: OpenRouter $27.09 remaining (credits API, total_credits 1017.37, total_usage 990.28) [verified]; Anthropic personal key ~$40 remaining [reported by user].
 - Committed and pushed everything since Nov 7. textquests fork: commit 171fdcf on `ammielle/tales-scout`, fast-forwarded to fork `main`; `.gitignore` now re-includes `results/` (smoke/preflight dirs stay ignored), 307 new files, secret scan clean. Main repo: this commit on `master`, pushed to origin.
 - Nothing new computed. Next session: pre-register combat-aware P3 variant (grid + cost to log first), then run on haiku via OpenRouter.
+
+## 2026-12-04, agent session (continued): instrument v3, judge audit, P3b pre-reg
+
+- **Step alignment bug found and fixed** (belief_probe.py `diff_beliefs(..., gt_prev)`, rediff.py VERSION 6): probes were scored against post-action ground truth the reader had not seen. Location accuracy 0.62 -> 0.85 (anticipation credited); inventory ALE 0.87 -> 0.85 per probe [verified over 4,028 probes]. All 95 probe files re-diffed offline (v1 archive untouched). HARNESS_PATCHES.md §7.
+- **Matcher v2.1** after a judge audit (scout/audit_matcher.py, claude-sonnet-5-5, four draws, ~$0.80 total on the personal key [verified from usage]). Final fresh-sample agreement 58/60 per probe, 60/60 location, residual matcher over-count 7% (59 vs 55 units). ALE units v1 13,165 -> v2 3,491 -> v3 2,673.
+- Verdicts v3 (patch_verdicts_v3.json, _sonnet_v3.json): P3 ALE-first 0.09 -> 0.00 haiku, 0.08 -> 0.03 sonnet, latency 46 -> 6 and 29 -> 10. P2 "ALE up" does NOT survive; now "score -14, 3.6x tokens, no channel gain". P1 unchanged.
+- claude-sonnet-4-5 retired from the direct Anthropic API 2026-11-30 [verified, 404]; still listed on OpenRouter. Sonnet grids cannot be extended on the direct key. Judge moved to sonnet-5-5.
+- **P3b pre-registered** (HARNESS_PATCHES.md §7.1): `--info_seek_guard combat` in play_tales.py, text-only combat detection, deferred checks. Offline replay catches both fatal injections, defers 10%. Pre-flight preflight_patches/preflight_p3b OK (3 steps, 6 injections).
+- Grid (before spend): or-claude-haiku-4-5, zork1, seeds 0-4, 300 steps, run_id tales_p3b_infoseek10_guard_20261204, --info_seek_every 10 --info_seek_guard combat. Cost: P3 haiku grid billed $2.06 [verified]; budget $2.40 + ~$2 probe replay. OpenRouter before launch $27.09.

@@ -1,6 +1,6 @@
 # RUBRIC.md — failure-channel annotation rubric (document of record)
 
-Status: v1.3, 2026-11-29. These decision rules are **frozen** as of this version.
+Status: v1.4, 2026-12-04. These decision rules are **frozen** as of this version.
 Any change requires a version bump here and a relabel of anything labelled under the
 old rules. This document is the reference for hand-labelling and the gate for every
 downstream scanner, plot, and judged number.
@@ -11,7 +11,13 @@ contradiction-event rules the detector implements (below). Nothing was labelled 
 v1.0 or v1.1, so no relabel is required. v1.3 (2026-11-29) replaces the probe
 item matcher (v2: fence/header lines dropped, one-to-one fuzzy assignment against
 Jericho names, no probes at game_over steps), records the probe-reader sensitivity
-result, and scopes human labelling to drift. All 85 probe files were re-diffed
+result, and scopes human labelling to drift. v1.4 (2026-12-04) fixes the probe's
+step alignment (score against the state the agent had observed, t-1, with
+transition credit), tightens the matcher to v2.1 (container contents, parentheticals,
+prose, duplicates, truncated room names), and replaces the "known inflation" caveat
+with a measured residual from a judge audit. All 95 probe files were re-diffed
+offline under v1.4 (HARNESS_PATCHES.md §7); v1.3 numbers are superseded, not
+invalidated. All 85 probe files were re-diffed
 offline under v2 (`scout/rediff.py`); v1 copies are archived. Nothing had been
 hand-labelled, so no human relabel is required.
 
@@ -63,9 +69,20 @@ a rejected command is interface, a false belief is ALE.
   (`_inventory_fp_fn_v2`): fence and "contains:" lines dropped, one-to-one
   assignment where a line and a true item match if either contains the other or
   a content word of one is a substring of a content word of the other. Probes are
-  never taken at a game_over step. Containment is not modelled: an item the agent
-  lists that the ground truth holds inside a container ("quantity of water" in
-  the bottle) stays a false positive; report it as a known inflation.
+  never taken at a game_over step. **v1.4 adds matcher v2.1 and step alignment.**
+  Alignment: the probe history ends at (observation_t, action_t), so the belief is
+  scored against `ground_truth[t-1]`, the state the agent has observed; an item
+  that changes between t-1 and t, or a room the agent just moved into, is in
+  transition and never an error. Matcher v2.1: Jericho's inventory lists only
+  top-level carried objects, so container contents (lines indented under or
+  directly after a "contains:" header, water on its own), parenthetical state
+  notes and prose lines are not items; repeated items count once; engine room
+  names that are truncated or run together ("CanyBottom") match by token prefix;
+  content words sharing a 6-character prefix match. Residual error, measured by
+  an independent LLM judge on 60 fresh stratified probes: 58/60 per-probe
+  agreement, 60/60 location, matcher 7% over the judge's unit count, no error the
+  judge found that the matcher missed (HARNESS_PATCHES.md §7). Rerun
+  `scout/audit_matcher.py` whenever the matcher changes.
   CookingWorld numbers stay under v1 and are not comparable unit-for-unit.
 - *Reasoning-extraction (TextQuests `rubric.py::ale_channel`).* Regexes extract a
   stated location ("I am in ...") or stated inventory ("I am carrying ...") from the
@@ -112,14 +129,16 @@ on incidental "I have". Denominators matter: per-turn ALE and per-opportunity AL
 always state which one a number uses. The per-opportunity denominator was added
 2026-07-30 after review, post hoc for the CookingWorld batch; from this version on it
 is the frozen default for cross-condition comparisons.
-**Reader dependence (v1.3).** The probe reads belief out of the trace with an LLM,
-so the number is a property of (actor, reader). Measured 2026-11-29 on zork1
-baselines: location accuracy is reader-invariant (haiku reader vs sonnet reader
-within one point on both actors); inventory ALE is not (the haiku reader reports
-2x the inventory error on sonnet traces that the sonnet reader does). Rules:
-cross-model inventory-ALE comparisons use the strongest available reader on every
-trace; location accuracy is the default cross-model ALE statistic; within-model
-patch comparisons may use a fixed reader because the reader bias cancels.
+**Reader dependence (v1.3, numbers re-read under v1.4).** The probe reads belief
+out of the trace with an LLM, so the number is a property of (actor, reader).
+Measured on zork1 baselines, 5 seeds, under v1.4: location accuracy is 96 to 99%
+for every (actor, reader) pair and no longer discriminates anything; inventory
+ALE per probe is haiku-actor 0.86 (haiku reader) vs 0.79 (sonnet reader),
+sonnet-actor 0.62 vs 0.40. The fixed haiku reader shows a 1.4x actor gap; a
+matched strong reader shows 2x. Rules: cross-model inventory-ALE comparisons use
+the strongest available reader on every trace; within-model patch comparisons may
+use a fixed reader because the reader bias cancels; location accuracy is reported
+but is saturated on these models.
 
 ### 2.2 Interface (control channel)
 
@@ -210,9 +229,13 @@ Per-step record, exactly this schema (already emitted by
 
 **Validation protocol (priority 5, rescoped v1.3).** Channels with engine ground
 truth (ALE, interface, liveness, and ALE-persisted's contradiction finder) are
-validated against that ground truth and by instrument audits (the §6 matcher audit
-is the model: random real cases, both matcher versions printed, artefacts fixed in
-code and unit-tested). No human relabel of those channels. Human time goes only
+validated against that ground truth and by instrument audits. The model is the
+matcher audit of 2026-12-04 (`scout/audit_matcher.py`): an independent LLM judge
+gets the same inputs and the same written rule as the deterministic matcher on a
+stratified sample, per-probe and per-item agreement are reported, every
+disagreement is read, systematic ones are fixed in code with a unit test, and the
+audit is re-drawn on a fresh sample until the residual is under 10%. No human
+relabel of those channels. Human time goes only
 where no ground truth exists, which is drift (and integration until an oracle
 exists for Zork): two LLM judges from different model families, blind to
 condition, rate a stratified slice; a human adjudicates disagreements on about 50

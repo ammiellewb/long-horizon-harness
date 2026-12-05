@@ -324,3 +324,104 @@ matched strong reader sonnet makes 2.5x fewer inventory errors than haiku
 (1.22 vs 0.48). Any cross-model inventory-ALE comparison in the write-up must
 use the strongest reader on every trace, or report location accuracy. This is
 an RQ1 result in its own right.
+
+## 7. Instrument revision 2 (2026-12-04): step alignment, matcher v2.1, judge audit
+
+**Step alignment (v3).** `logs[t]["ground_truth"]` is recorded after action t
+executes; the probe history ends with (observation_t, action_t), so the reader
+has not seen the result of action t. Probes were scored against a state the
+agent could not have observed. Fix: score against `logs[t-1]["ground_truth"]`
+(the observed state); items that change between t-1 and t and a room the agent
+just moved into are in transition and are never errors (the belief may
+anticipate the action just issued). Measured offline over all 4,028 probes
+[verified]: location accuracy 0.62 under the old alignment, 0.74 strict t-1,
+0.85 with anticipation credited; inventory ALE per probe 0.87 vs 0.85. The
+inventory verdicts were robust to the offset; the location numbers in §4 to §6
+were not and are superseded.
+
+**Matcher v2.1.** From the judge audit (below): container contents are not in
+Jericho's `get_inventory()` (water in the bottle, lunch in the sack), so lines
+indented under or following a "contains:" header, water on its own, and
+parenthetical state notes are dropped; prose lines (>7 words) are dropped;
+repeated items are one belief; truncated or run-together engine room names
+("CanyBottom", "West House", "Atlant") match by token prefix; content words
+sharing a 6+ character prefix match ("matchbox" vs "matchbook").
+
+**Judge audit** (`scout/audit_matcher.py`, claude-sonnet-5-5 judge given the
+same inputs and the same rule, 60 stratified probes per draw, ~$0.20 per draw)
+[verified]:
+
+| matcher | draw | per-probe ALE agree | location agree | matcher units | judge units |
+|---|---|---|---|---|---|
+| v2 + v3 alignment | seed 0 | 46/60 | 55/60 | 62 | 45 |
+| v2.1 partial (water rule) | seed 0 re-draw | 47/60 | 57/60 | 80 | 73 |
+| v2.1 partial (judge rule aligned) | seed 0 re-draw | 55/60 | 60/60 | 77 | 61 |
+| v2.1 final | seed 1 (fresh) | 58/60 | 60/60 | 59 | 55 |
+
+Residual over-count 7%, inside the 10% threshold set beforehand. The judge
+never found an error the matcher missed in the final draw (matcher-negative,
+judge-positive: 0/24). Re-diff and verdicts are offline, no spend.
+
+**Verdicts under v3 + v2.1** (`scout/patch_verdicts_v3.json`,
+`patch_verdicts_sonnet_v3.json`) [verified]:
+
+| condition | model | score | Mtok/run | ALE-first/probe | persisted/contradiction | latency med | location acc |
+|---|---|---|---|---|---|---|---|
+| baseline | haiku (10) | 38.8 | 2.72 | 0.09 | 20/1079 (1.9%) | 46 | 97% |
+| P1 window40 | haiku | 37.8 | 0.64 | 0.09 | 14/453 (3.1%) | 9 | 98% |
+| P2 scratchpad | haiku | 24.8 | 9.70 | 0.06 | 7/821 (0.9%) | 93 | 98% |
+| P3 infoseek10 | haiku | 38.6 | 2.52 | 0.00 | 8/689 (1.2%) | 6 | 95% |
+| baseline | sonnet (5) | 53.0 | 3.47 | 0.08 | 34/636 (5.3%) | 29 | 99% |
+| P1 window40 | sonnet | 42.8 | 0.95 | 0.04 | 32/713 (4.5%) | 24 | 97% |
+| P3 infoseek10 | sonnet | 47.0 | 2.22 | 0.03 | 19/524 (3.6%) | 10 | 96% |
+
+Reading: P3 still removes ALE-first on haiku (0.09 to 0.00 per probe) and cuts
+it 2.7x on sonnet, and halves or better the correction latency on both. P2's
+"ALE up" from §4 does not survive v2.1: its per-probe rates are now at or below
+baseline, so P2's verdict is "score -14 at 3.6x tokens with no channel gain",
+not "channel worse". P1 is unchanged: a compute result, not a channel result.
+Location accuracy is now 95 to 99% everywhere and no longer discriminates.
+
+### 7.1 P3b, combat-guarded enforced info-seek (pre-registered 2026-12-04, before launch)
+
+**Problem.** P3's injected `inventory`/`look` are game turns. In 2 of the 6 P3
+deaths (haiku seed 3 step 142, sonnet seed 3 step 22) the fatal blow landed on
+an injected turn during a troll fight [verified]. The other four deaths were on
+agent turns (thief, troll, darkness), same as the baseline deaths.
+
+**Variant.** `--info_seek_guard combat`: defer the due check while
+`_combat_active()` is true, judged only from the last two observations and the
+agent's last action (regex over troll/thief/cyclops/axe/parry/lunge/glow and
+attack verbs). The deferred check fires at the first quiet agent step, so N=10
+becomes a minimum cadence. Text-only on purpose: an engine-side villain check
+would turn the guard into state externalization (M3). Offline replay on the 10
+existing P3 runs: 17 of 167 injections (10%) would have been deferred, and both
+fatal injections are caught [verified].
+
+**Grid.** or-claude-haiku-4-5 via OpenRouter, zork1, seeds 0-4, 300 agent
+steps, run_id `tales_p3b_infoseek10_guard_20261204`. Cost: the P3 haiku grid
+billed $2.06 at $1/$0.10/$5 per Mtok [verified from per-step logs]; P3b budget
+$2.40 plus ~$2 probe replay (haiku reader, cadence 5). Comparison sets: the P3
+haiku grid (same seeds) and the 10-run haiku baseline.
+
+**Predictions.**
+1. Zero deaths on injected turns (P3: 1 of 5 runs).
+2. Seed 3 survives past step 142; mean score >= P3 (38.6) and within 3 of baseline (38.8). A fall of more than 5 below baseline with deaths on agent turns would mean info-seek does not cause combat deaths but does not prevent them either.
+3. ALE-first/probe <= 0.02 (P3 0.00, baseline 0.09); persisted/contradiction <= baseline 1.9%; median latency <= 10.
+4. Deferrals ~10% of due checks; tokens/run within 15% of P3 (2.52 Mtok).
+5. If 1 to 3 hold, P3b replaces P3 as the M1 reference condition and the §4 to §6 P3 numbers are reported as the unguarded ablation.
+
+### 7.2 Reader sensitivity re-read under v3 + v2.1 (zork1 baselines, seeds 0-4) [verified]
+
+| actor | reader | probes | inventory ALE/probe | location acc | ALE-first episodes |
+|---|---|---|---|---|---|
+| haiku-4.5 | haiku | 239 | 0.86 | 96% | 22 |
+| haiku-4.5 | sonnet-4.5 | 241 | 0.79 | 98% | 20 |
+| sonnet-4.5 | haiku | 248 | 0.62 | 99% | 19 |
+| sonnet-4.5 | sonnet-4.5 | 248 | 0.40 | 99% | 15 |
+
+The §6 reading softens but holds: the fixed haiku reader shows a 1.4x actor gap
+on inventory ALE, a matched strong reader shows 2x (§6 said 1.0x vs 2.5x under
+the old alignment and matcher). Location accuracy is saturated at 96 to 99% for
+every pair and is no longer a useful cross-model statistic on these models; it
+stays in the tables as a sanity check.
