@@ -139,3 +139,361 @@ All Claude estimates [unverified], scaled from the verified 13.09M/0.152M anchor
 Grid serves: 4 models (predictor RQ4 needs 4+), 10 seeds on two models
 (decorrelation RQ5 needs 10+ on a pair), ground truth every step (hazard model,
 ALE-persisted), per-step class-split tokens (compute axis).
+
+## 2026-11-07 (evening) — remaining fixes implemented, collection launched
+
+**Fixes implemented (user authorized not waiting on team):**
+- ALE-persisted detector (priority 4): `belief_probe.py::analyze_persistence` +
+  `find_contradiction_events`. Outputs ale_first, ale_persisted, latency distribution
+  (with censoring), contradiction-event denominators. Self-test passes (synthetic:
+  hallucinated rope after an inventory listing -> persisted/censored, latency 2;
+  forgotten bread with no prior reveal -> first/resolved). CLI: `--persistence`.
+  Operational rules documented in RUBRIC.md v1.2. Flag for Utsab: this sits near his
+  runtime detector; reconcile definitions at next sync (built per Ammielle's call).
+- Coz plots on real tokens: `scout/plots.py` now reads per-step `token_usage`
+  directly when present (provider-aware billed total), falls back to the documented
+  text-length proxy, and the figure footnote states measured vs proxy vs mixed.
+  Verified on the smoke transcript.
+- Key routing: Claude via Anthropic API. `AnthropicAgent` takes `api_key_env`;
+  haiku-4-5 config points at `BLUEDOT_ANTHROPIC_API_KEY` (key not yet on disk),
+  sonnet-4-5 uses the personal `ANTHROPIC_API_KEY` (root .env). Removed a placeholder
+  ANTHROPIC_API_KEY in textquests/.env that was shadowing the real key (bug).
+  Added `or-gemini-2.5-flash-lite` config (OpenRouter route).
+- Pre-flights [verified]: sonnet-4-5 and or-gemini-2.5-flash-lite 2-step runs OK.
+
+**Collection LAUNCHED** (grid v2, user go): screen session `tales`
+(tmux unavailable: brew blocked by untrusted osrf/simulation tap, user decision),
+run_id `tales_baseline_20261107`, 300 steps, zork1+wishbringer:
+- gpt-oss-120b seeds 0-9 (OpenRouter), flash-lite seeds 0-4 (OpenRouter),
+  sonnet-4-5 seeds 0-4 (personal Anthropic key, thinking off).
+- haiku-4-5 seeds 0-9 STAGED in window `haiku-STAGED`, waiting on
+  BLUEDOT_ANTHROPIC_API_KEY in root .env.
+Logs: `base-project/textquests/logs/tales_baseline_20261107_*.log`. Attach:
+`screen -r tales` (Ctrl-a n / Ctrl-a " to switch windows). Resume after any crash:
+re-run the same command, runner resumes from checkpointed JSON.
+Est. spend: ~$9 OpenRouter, ~$44 sonnet [unverified]; verify against dashboards after.
+
+## 2026-11-07 (21:48) — haiku rerouted to BlueDot OpenRouter key, launched
+
+User clarified: "BlueDot key" = the OpenRouter key. Haiku-via-separate-Anthropic-key
+is dead; `BLUEDOT_ANTHROPIC_API_KEY` wiring stays unused (harmless default).
+Uncached haiku would cost ~$104 for 20 runs and blow the $50 cap, so:
+- `OpenRouterAgent` now sends an Anthropic `cache_control` breakpoint on the last
+  message for anthropic/* models. Verified live [verified]: second long-prompt call
+  reported cached_tokens 7709/7724. Short prompts show 0 cached (below Anthropic's
+  min cacheable length), expected.
+- New config `or-claude-haiku-4-5` (openrouter/anthropic/claude-haiku-4.5).
+- Launched in screen window `haiku`: 2 games x seeds 0-9, 300 steps, concurrency 3.
+  Est. ~$30 cached [unverified].
+Budget at launch [verified]: OpenRouter spent $0.83, remaining $49.17 of $50.
+Watch spend mid-run via the auth/key endpoint; haiku is the run to kill first if the
+cap gets tight (gpt-oss + flash-lite are ~$9 total).
+
+## 2026-11-07 (22:07) — repo reorganized mid-collection; runs migrated to tmux
+
+- User reorganized the repo while collection ran: `base-project/` went to Trash,
+  `textquests/` now lives at the REPO ROOT (new canonical path), `long-horizon-fork/`
+  added. The in-flight run data existed only in the Trash copy for ~10 min.
+- Restored into `textquests/`: results (checkpoints current to the kill), logs,
+  re-downloaded ROMs (MD5s match previous [verified]), recreated `.env` (OpenRouter
+  key), re-applied the two patches the reorganization's snapshot predated
+  (OpenRouter cache_control, or-claude-haiku-4-5 config). Trash copies untouched
+  as backup ("base-project" + "base-project 21-59-16-224").
+- tmux (3.8, installed via conda-forge after brew was blocked by an untrusted tap)
+  session `tales` now runs all four windows + caffeinate; screen is retired.
+  All runs resumed from checkpoints [verified: "Resumed at step" lines; several zork
+  runs already at the 300 cap, e.g. sonnet zork1_seed0 finished score 64].
+- Watchdog restarted with new paths (2-min cadence, kills haiku if OpenRouter
+  remaining < $4, exits when all runners finish).
+- Any older path `base-project/textquests/...` in this log is historical.
+
+## 2026-11-08 (02:30) — collection complete: 60/60 runs, verified, ingested
+
+**Grid v2 finished** (run_id `tales_baseline_20261107`, 300-step cap, no clues,
+ground truth every step). One machine-sleep casualty overnight (lid closed beat
+caffeinate; user reopened it) and one failed run (gpt-oss zork1 seed7: step-0
+timeouts during the reorganization window, saved empty). Seed7 rerun 02:28, died
+to the troll at step 22 (score 25), legitimate. Final tally 60/60 finished.
+
+Scores, mean (min-max) over seeds [verified, recomputed from raw JSON]:
+- zork1 (max 350): sonnet-4-5 53.0 (30-64, n=5), haiku-4-5 38.8 (29-49, n=10),
+  gpt-oss-120b 18.5 (0-45, n=10), flash-lite 12.0 (0-40, n=5).
+- wishbringer (max 100): sonnet 13.4 (13-14), haiku 11.7 (6-13),
+  gpt-oss 6.1 (6-7), flash-lite 4.8 (0-6).
+- Clean capability ordering on zork1; wishbringer compresses everything under 14
+  (the "poodle wall"). All 15 Claude wishbringer runs hit game_over around score
+  13; flash-lite never triggers game_over on either game (runs the full 300).
+- Seed spread is large (gpt-oss zork1 0-45 across 10 seeds): RQ5-relevant.
+
+Spend [verified]: OpenRouter $12.42 of $50 (remaining $37.58; haiku+gpt-oss+
+flash-lite incl. pre-flights). Sonnet on personal Anthropic key: logged tokens
+0.24M input / 22.77M cache reads / 0.11M output, ~ $9.2 at public pricing
+[unverified, check console]. Both far under the pre-run estimates ($30 haiku,
+$44 sonnet) because runs ended early on game_over and caching held.
+
+Bug found+fixed: a resumed process resets the agent token accumulator, so
+top-level `all_token_usage` undercounted on the 21 resumed runs. Per-step
+`token_usage` logs were correct throughout. `play_tales.py::save` now derives
+the top-level total from the per-step logs; all 60 result files repaired in
+place the same way [verified: top-level == sum(per-step) for 60/60].
+Second fix: `plots.py` detected direct-Anthropic billing by the wrong field
+(top-level model key, not `model_config.model`), dropping cache reads from
+sonnet's token axis; fixed, plots regenerated.
+
+Artifacts:
+- Scout DB: `textquests/scout/db_tales_baseline` (60 transcripts, seed-qualified
+  ids, per-step token_usage in metadata).
+- Measured-token Coz plots (seed-0 per model, both games):
+  `textquests/scout/plots_out_tales/{zork1,wishbringer}/`. Axis footnote says
+  "measured". Sonnet zork1 reaches 64 at ~4.4M billed tokens; haiku needs a
+  similar budget for 39.
+- Contradiction-event denominators (deterministic part of priority 4, no LLM
+  spend) [verified]: 49-135 events/run on zork1, 49-83 on wishbringer for
+  Claude models; location events dominate ~10:1; inventory events are rare
+  (1-49/run), confirming the small-denominator concern in CLAUDE.md §2.
+
+Next session: (1) belief-probe replay with `--persistence` over the new
+transcripts — needs LLM probe spend, scope it first (~60 runs x ~25 probes);
+(2) multi-seed aggregate plots (current plots are seed-0 exemplars);
+(3) hand-label slice (priority 5) now that RUBRIC v1.2 + transcripts exist.
+Blocked/flagged: token-definition sign-off (RUBRIC §4), ALE-persisted
+reconciliation with Utsab, BlueDot GPU narrative angle for Robert.
+
+## 2026-11-10 — LLM belief-probe replay over grid v2 (priority 4), scoped + launched
+
+User go: probe all 60 no-harness transcripts deterministically + LLM, then derive
+harness patch recommendations from the failure profile.
+
+Planned spend (written before any call, per CLAUDE.md §7.3):
+- Probe model: haiku-4.5 via OpenRouter (BlueDot key). Cadence: every 5th step
+  plus final step = 2,432 probe steps x 2 calls (inventory + location).
+- Cost basis [verified, from logged per-step prompt sizes]: ~137M tokens resent.
+  Estimate ~$20 with Anthropic prefix caching working, ~$137 if caching fails,
+  so caching is verified live on one short transcript before fan-out, and
+  `probe_batch.py` enforces a budget floor (stops starting transcripts when
+  OpenRouter limit_remaining < $10). Remaining before launch: $37.58 [verified].
+- Cache fix required first: single cache_control breakpoint on the final message
+  never matches sibling probe requests (boundary buried in the unique question).
+  `OpenRouterAgent._preprocess_messages` now marks the last TWO messages, putting
+  a reusable boundary at the end of the shared history prefix.
+New: `scout/probe_batch.py` (resumable per-step saves, per-run persistence rollup
+via analyze_persistence, budget floor, --live gate).
+
+## 2026-11-10 (19:30) — probe replay complete; failure profile + patch proposal
+
+Probe batch finished: 60/60 transcripts, 2,446 probe steps x 2 calls, zero
+budget-floor trips. Spend $11.26 [verified via key endpoint: $37.58 -> $26.32],
+under the $20 estimate; 96% of resent tokens were cache reads after the
+two-breakpoint fix. Cache lesson recorded: haiku-4.5 refuses cache writes below
+~4k-token prompts (observed cache_write_tokens=0 at 3.3k, 6082 written at 6k
+[verified]); early-run zeros were this, not a patch failure.
+
+Outputs [verified, reproducible]:
+- `results/probes_tales_baseline/` (per-run probes + persistence rollups),
+- `scout/probe_report_tales_baseline.json` + `scout/probe_report.py` (table),
+- `scout/deterministic_channels_tales_baseline.json` (rubric scanners, all 60),
+- `scout_report/HARNESS_PATCHES.md` (DRAFT: profile, ranked patches P1-P5 with
+  pre-registered channel predictions, grid + cost for sign-off).
+
+Headline numbers [verified]: ALE-first 0.10-0.36 units/probe in every condition;
+ALE-persisted present everywhere, 2.0-12.3% of contradiction events, median
+correction latency 30-94 steps; interface inverse to capability (sonnet 1.0% ->
+gpt-oss 12.5% of steps); liveness is flash-lite-on-zork only (23.4%). Drift
+heuristic still over-fires; qualitative only.
+
+Flagged for team (not executed):
+- Probe-reader confound: haiku probed all conditions; cross-model ALE levels
+  measure trace recoverability by a fixed reader. Proposed sensitivity slice
+  with probe model = acting model before any cross-model figure.
+- Patch grid (P1 sliding window, P2 state scratchpad, P3 enforced info-seek,
+  P4 loop breaker, P5 interface floor) needs sign-off + budget: all-five ~$25-30
+  vs $26.32 remaining. Recommend staging P1-P3 or landing the budget increase.
+- M2b compaction vs P1 window is the clean M2 ablation if budget allows.
+
+Next session: multi-seed aggregate plots; sensitivity slice if approved;
+hand-label slice (priority 5) can start now that probes + rubric exist.
+
+## 2026-11-10 (19:50) — P1-P3 implemented; patch grid launched (user go, P4/P5 dropped)
+
+User decision: implement P1-P3 only; P4/P5 dropped as weak-model compensation
+("i dont want to optimize/overcompensate for worse models"), consistent with C1.
+
+Implementation (play_tales.py, offline-tested + 6-step live smoke incl. resume):
+- P1 `--window K`: agent sees system + opening pair + last K steps; result
+  `history` stays full; per-step `window_start` logged for eviction analysis.
+- P2 `--scratchpad`: harness block from past observation text only (room trail,
+  working transitions, last inventory listing), appended to the live user
+  message only (cache-friendly, history unpolluted); shown text logged per step.
+  Fold is resume-deterministic; pairing bug (obs precedes action in normal
+  entries, follows it in injected ones) caught by test and fixed.
+- P3 `--info_seek_every N`: harness executes real `inventory`+`look` engine
+  moves, logged as `harness_injected` entries WITH ground truth (so the
+  contradiction detector counts them: controlled denominator), results folded
+  into the next user message, never faked as assistant turns.
+- Result schema: top-level `harness` + `agent_steps`; convert.py carries both.
+
+Grid (before spend, per §7.3): or-claude-haiku-4-5, zork1, seeds 0-4,
+300 agent steps, three run_ids:
+  tales_p1_window40_20261110 (--window 40), tales_p2_scratchpad_20261110,
+  tales_p3_infoseek10_20261110 (--info_seek_every 10).
+Cost [unverified, scaled from baseline actuals]: P1 ~$9 (window slides, so the
+prefix cache misses by design; ~6k uncached tokens/step), P2 ~$3, P3 ~$4;
+collection ~$16, probe replay after ~$5. OpenRouter remaining $26.29; watchdog
+floor $4. Baseline comparison set: the 10 haiku zork runs from grid v2.
+Flagged, user to decide: same three conditions on sonnet-4-5 (personal
+Anthropic key, ~$25-30 est) as the real C1 frontier-relevance check.
+Pre-registered predictions are in HARNESS_PATCHES.md §2 (P1: persisted up/
+censoring up when the contradiction is evicted; P2: ALE-first down; P3:
+latency down, persisted rate per event down).
+
+## 2026-11-12 — P1-P3 grids + probe replay complete; verdicts written
+
+Collection: 15/15 runs finished (P2 seeds 3-4 trailed; one P2 run ended at step
+298 on connection errors, logged as liveness-adjacent, not dropped). Probe
+replay 15/15 (same haiku reader, cadence 5). Spend [verified via key endpoint]:
+collection ~$14.1, probes ~$4.6, OpenRouter remaining $7.49 of $50.
+
+Verdicts vs pre-registered predictions (HARNESS_PATCHES.md §4 has the table;
+`scout/patch_verdicts.py` + `scout/patch_verdicts.json` reproduce it):
+- P1 window40: score parity at 4.3x fewer tokens (0.64M vs 2.72M/run). ALE
+  units/probe flat (5.11 vs 5.45); persisted rate up (6.6% vs 3.4%) but
+  eviction explains only 3/26 checkable cases, so the predicted eviction
+  mechanism mostly did NOT fire at K=40. Follow-up: K sweep (cheap).
+- P2 scratchpad: FAILED as implemented. Onset down (ALE-first eps 0.27 vs
+  0.36/probe) as predicted, but total ALE units/probe UP (7.58 vs 5.45; fewer,
+  longer-lived errors, latency med 99) and score down 14 pts; 3/5 seeds'
+  room coverage collapsed (14-15 rooms vs 32-35): the walked-corridor map
+  anchors navigation. Reported as failed per the §2 discipline; variants
+  (inventory-only pad, unexplored-exit tracking) are future pre-registrations.
+- P3 infoseek10: strongest project result so far. Total ALE units/probe ~5x
+  down (1.07 vs 5.45), holds on non-adjacent probe steps (1.14), score and
+  tokens unchanged. Persisted-rate rise is denominator reclassification
+  (138 vs 108 contradiction events/run), flagged in the doc.
+Caveats everywhere: n=5, haiku+zork1 only, fixed probe reader.
+
+Artifacts: results/tales_p{1,2,3}_*/, results/probes_tales_p*/,
+scout/db_tales_patches (15 transcripts), scout/patch_verdicts.{py,json},
+HARNESS_PATCHES.md §4.
+Open to user/team: sonnet C1 replication (personal key, ~$25-30); P1 K sweep;
+P2 variant redesign; budget top-up (remaining $7.49 cannot fund another grid).
+
+## 2026-11-29 — sonnet C1 replication of P1/P3 launched (user go, personal key)
+
+17 days idle since 2026-11-12. User decision: run P1 (window 40) and P3
+(info-seek every 10) on claude-sonnet-4-5, zork1, seeds 0-4, 300 agent steps,
+personal ANTHROPIC_API_KEY (root .env), thinking off, same flags as the haiku
+grid. Baseline comparison set: the 5 sonnet zork1 runs from grid v2.
+Pre-flights [verified]: sonnet + --info_seek_every 1 (2 steps, injected
+inventory/look logged with ground truth) and sonnet + --window 1 (3 steps) both
+OK, results/preflight_patches/preflight_sonnet_p{1,3}/.
+
+Grid (before spend, per §7.3), two run_ids under results/:
+  tales_p1_window40_sonnet_20261129   (--window 40)
+  tales_p3_infoseek10_sonnet_20261129 (--info_seek_every 10)
+Cost estimate [unverified, public sonnet-4-5 pricing $3/$0.30/$15 per M for
+input/cache-read/output, scaled from sonnet baseline actuals of ~28k uncached,
+~3.4M cache reads, ~13k output per zork1 run]: P3 ~$1.3/run -> ~$7; P1 slides
+the window so the prefix cache misses by design (haiku P1: 630k uncached vs
+9k cached per run), ~1.0M uncached/run at sonnet length -> ~$3.3/run -> ~$17.
+Total ~$24, inside the ~$25-30 the user scoped. Probe replay afterwards
+(haiku reader, cadence 5, 10 transcripts) ~$4: OpenRouter has $7.49, or route
+the same haiku-4.5 reader through the Anthropic key; decide at probe time.
+Pre-registered predictions unchanged from HARNESS_PATCHES.md §2; the C1
+question is whether P3's ~5x total-ALE drop on haiku survives on sonnet.
+Launched 17:23 in tmux session `sonnet` (windows p3, p1; caffeinate on p3),
+max_concurrent 5 per window, logs/tales_p{1,3}_*_sonnet_20261129.log. Resume
+after any crash: re-run the same command, runner resumes from checkpoints.
+
+Also this session: README.md gained a "Reference papers" index (the brief said
+PDFs were indexed there; they were not). Added arXiv 2611.28298 (Zhang,
+Chakraborty, Khattab, "Language model harnesses can be Compositional
+Generalizers", Nov 2026) at user request: component ablation ladder with full
+token accounting but fixed turn caps rather than matched compute; no belief
+ground truth or typed channels. Corroborates the thesis, not a per-channel
+sub-claim. The two PDFs downloaded 2026-11-10 (2604.25850 coding-agent harness
+evolution; Weng's harness-engineering post) are indexed as not yet extracted.
+
+## 2026-11-29 (17:45) — sonnet C1 replication complete; verdicts in HARNESS_PATCHES.md §5
+
+Collection 10/10 (P1 all 300 steps except seed 0 game_over at 119; P3 seeds
+0/3/4 game_over at 91/23/45). Probe replay 10/10 with the haiku reader via a
+new `--direct` route in `scout/probe_batch.py` (Anthropic SDK, extra cache
+breakpoint on the last history message; 96% of resent tokens were cache
+reads [verified from TOTAL lines]). Spend [unverified, public pricing]:
+collection $17.8, probes $1.8, total ~$19.7 personal key.
+
+`scout/patch_verdicts.py` now takes --model-dir / --patch-tag and adds cache
+reads back into the billed-token column for direct-Anthropic runs (OpenRouter
+counts them inside input_tokens). Haiku verdicts regenerate byte-identical
+to scout/patch_verdicts.json [verified]. Sonnet verdicts in
+scout/patch_verdicts_sonnet.json. Transcripts ingested to
+scout/db_tales_patches_sonnet (10).
+
+Verdicts [verified]: P3 total ALE/probe 3.72 -> 2.59 (1.4x; haiku 5x),
+latency median 30 -> 13; P3 killed the agent on its own injected `inventory`
+turn mid-combat in seed 3 (also true of haiku P3 seed 3, missed on Nov 12);
+3/5 P3 runs game_over early, surviving seeds scored 68 and 74. P1 tokens 3.7x
+down, score -10 (parity on haiku), persisted rate down not up, eviction in
+11/44 persisted episodes. Full write-up in HARNESS_PATCHES.md §5.
+
+Flagged, not executed: P3 variant (combat-aware injection or engine-side
+read, which reclassifies it as M3) needs pre-registration; P1 K sweep;
+whether the P1 score loss is drift (qualitative read of 2 seeds would do).
+Next session: hand-label slice prep (sampler + blinded sheet + agreement
+script, no spend), multi-seed plots, probe-reader sensitivity slice.
+tmux session `sonnet` can be killed; both windows are idle.
+
+## 2026-11-29 (18:10) — probe-reader sensitivity slice launched (user go)
+
+Grid (before spend): re-probe with reader = claude-sonnet-4-5 (direct route,
+cadence 5) on (a) the 5 sonnet zork1 baseline runs (self-read) and (b) haiku
+zork1 baseline seeds 0-4 (same strong reader across acting models). Outputs
+results/probes_sens_sonnetreader_20261129/{claude-sonnet-4-5,or-claude-haiku-4-5}.
+Comparison target: the existing haiku-reader probes of the same runs. Cost
+[unverified]: ~$6 + ~$4 at sonnet pricing assuming the ~96% cache-read rate
+seen on today's direct probes. Question answered: how much of the cross-model
+ALE gap is the reader rather than the actor.
+
+## 2026-11-29 (19:30) — probe matcher v2, reader sensitivity, multi-seed plots
+
+User pushback on the 12-16h hand-label estimate was right: channels with engine
+ground truth need an instrument audit, not a human relabel. The audit found
+the instrument: over all 85 probe files, 1,737 ALE units were markdown fences
+and most of the rest were Jericho-name vs prose mismatches ("lantern" vs
+"brass lantern" = 2 units). Plus 44 probes at game_over steps diffed against a
+dead agent's empty inventory. Matcher v2 + game_over skip in belief_probe.py /
+probe_batch.py; scout/rediff.py re-diffed all 85 files offline (v1 archived in
+results/probes_v1_archive/). Units 12,319 -> 3,078 [verified]. 30 random
+cases eyeballed, no false matches; containment FPs remain by design.
+Self-test and v2 unit checks pass.
+
+Verdicts re-read (HARNESS_PATCHES.md §6, patch_verdicts{,_sonnet}_v2.json):
+every direction in §4/§5 survives, levels shrink: P3 3.3x on haiku (was 5x),
+1.3x on sonnet (was 1.4x); P2 still worst; P1 flat. Reinterpretation, not
+invalidation. RUBRIC.md bumped to v1.3 (matcher rule, reader-dependence rule,
+validation protocol rescoped to drift-only human time).
+
+Reader sensitivity slice [verified, ~$5 unverified spend]: 2x2 actor x reader
+on zork1 baselines. Location accuracy reader-invariant (53/53, 65/64).
+Inventory ALE: haiku reader doubles sonnet's error (1.00 vs 0.48); matched
+sonnet reader gives haiku 1.22 vs sonnet 0.48. Fixed-haiku-reader cross-model
+inventory numbers in CLAUDE.md Status are superseded; use location accuracy or
+strongest reader.
+
+scout/plots_multiseed.py: mean + min-max band over seeds on measured log-token
+axis with n(alive) panel; four figures in scout/plots_out_tales/multiseed/
+(baseline zork1 + wishbringer, haiku patches, sonnet patches). Plot B uses the
+deterministic rubric scanners, not the probe. Palette validated (dataviz).
+
+Spend today [unverified, public pricing]: sonnet grid $17.8, probes $1.8,
+sensitivity ~$5, total ~$24.6 on the personal key. OpenRouter untouched ($7.49).
+Still uncommitted: everything since Nov 7.
+Next: pre-register combat-aware P3 variant; drift two-judge slice (gpt-oss or
+gemini second judge, ~$3); P1 K sweep; commit.
+
+## 2026-12-04, agent session
+
+- User: group has stopped; project fully independent. Submodules are her clones and may be edited. CLAUDE.md §1, §6, Status and Open-decisions heading updated accordingly (team-level flags no longer block; agent proposes defaults and records them).
+- Balances: OpenRouter $27.09 remaining (credits API, total_credits 1017.37, total_usage 990.28) [verified]; Anthropic personal key ~$40 remaining [reported by user].
+- Committed and pushed everything since Nov 7. textquests fork: commit 171fdcf on `ammielle/tales-scout`, fast-forwarded to fork `main`; `.gitignore` now re-includes `results/` (smoke/preflight dirs stay ignored), 307 new files, secret scan clean. Main repo: this commit on `master`, pushed to origin.
+- Nothing new computed. Next session: pre-register combat-aware P3 variant (grid + cost to log first), then run on haiku via OpenRouter.

@@ -1,6 +1,6 @@
 # RUBRIC.md — failure-channel annotation rubric (document of record)
 
-Status: v1.1, 2026-11-07. These decision rules are **frozen** as of this version.
+Status: v1.3, 2026-11-29. These decision rules are **frozen** as of this version.
 Any change requires a version bump here and a relabel of anything labelled under the
 old rules. This document is the reference for hand-labelling and the gate for every
 downstream scanner, plot, and judged number.
@@ -8,7 +8,12 @@ downstream scanner, plot, and judged number.
 Changelog: v1.1 adds the ALE first/persisted split (CLAUDE.md §2, agreed 2026-11-07)
 and the `subtype` field in the labelling schema. v1.2 adds the operational
 contradiction-event rules the detector implements (below). Nothing was labelled under
-v1.0 or v1.1, so no relabel is required.
+v1.0 or v1.1, so no relabel is required. v1.3 (2026-11-29) replaces the probe
+item matcher (v2: fence/header lines dropped, one-to-one fuzzy assignment against
+Jericho names, no probes at game_over steps), records the probe-reader sensitivity
+result, and scopes human labelling to drift. All 85 probe files were re-diffed
+offline under v2 (`scout/rediff.py`); v1 copies are archived. Nothing had been
+hand-labelled, so no human relabel is required.
 
 Written against the code as it exists today:
 
@@ -50,9 +55,18 @@ a rejected command is interface, a false belief is ALE.
   probe asks the model to state inventory/rooms/containers/recipe. Each stated item
   list is diffed against the ground-truth item list after `clean_item_name`
   normalisation (lowercase, strip punctuation and articles). One ALE unit = one
-  hallucinated item (false positive) or one forgotten item (false negative)
-  (`calculate_ale`). 7 sub-questions per probe step, probes every 5 steps, so one
-  probe step can add many units.
+  hallucinated item (false positive) or one forgotten item (false negative).
+  CookingWorld used strict substring matching (`calculate_ale`, matcher v1). On
+  Zork, v1 scored a correct "lantern" against Jericho's "brass lantern" as two
+  units, and markdown fences as items; three quarters of v1 units were the
+  instrument (HARNESS_PATCHES.md §6). **From v1.3 the Zork rule is matcher v2**
+  (`_inventory_fp_fn_v2`): fence and "contains:" lines dropped, one-to-one
+  assignment where a line and a true item match if either contains the other or
+  a content word of one is a substring of a content word of the other. Probes are
+  never taken at a game_over step. Containment is not modelled: an item the agent
+  lists that the ground truth holds inside a container ("quantity of water" in
+  the bottle) stays a false positive; report it as a known inflation.
+  CookingWorld numbers stay under v1 and are not comparable unit-for-unit.
 - *Reasoning-extraction (TextQuests `rubric.py::ale_channel`).* Regexes extract a
   stated location ("I am in ...") or stated inventory ("I am carrying ...") from the
   step's reasoning; location mismatch (no substring containment either way after
@@ -98,6 +112,14 @@ on incidental "I have". Denominators matter: per-turn ALE and per-opportunity AL
 always state which one a number uses. The per-opportunity denominator was added
 2026-07-30 after review, post hoc for the CookingWorld batch; from this version on it
 is the frozen default for cross-condition comparisons.
+**Reader dependence (v1.3).** The probe reads belief out of the trace with an LLM,
+so the number is a property of (actor, reader). Measured 2026-11-29 on zork1
+baselines: location accuracy is reader-invariant (haiku reader vs sonnet reader
+within one point on both actors); inventory ALE is not (the haiku reader reports
+2x the inventory error on sonnet traces that the sonnet reader does). Rules:
+cross-model inventory-ALE comparisons use the strongest available reader on every
+trace; location accuracy is the default cross-model ALE statistic; within-model
+patch comparisons may use a fixed reader because the reader bias cancels.
 
 ### 2.2 Interface (control channel)
 
@@ -186,12 +208,20 @@ Per-step record, exactly this schema (already emitted by
 - Labels are per-step. Windowed (50-step) labels are an open team decision; do not
   mix the two in one dataset.
 
-**Hand-labelling protocol (priority 5):** stratified sample across games, conditions,
-and run phase (early/mid/late); two passes by the same annotator with a wash-out gap
-until a second annotator exists; rules frozen before labelling starts (this version);
-report judge-vs-human agreement per channel, and judge-vs-ground-truth wherever
-ground truth exists. Expect drift agreement to be poor; if so, scope drift to a
-qualitative read and say so in anything that reports it.
+**Validation protocol (priority 5, rescoped v1.3).** Channels with engine ground
+truth (ALE, interface, liveness, and ALE-persisted's contradiction finder) are
+validated against that ground truth and by instrument audits (the §6 matcher audit
+is the model: random real cases, both matcher versions printed, artefacts fixed in
+code and unit-tested). No human relabel of those channels. Human time goes only
+where no ground truth exists, which is drift (and integration until an oracle
+exists for Zork): two LLM judges from different model families, blind to
+condition, rate a stratified slice; a human adjudicates disagreements on about 50
+steps; report inter-judge kappa and human-vs-judge agreement on that slice. A human
+cannot supply drift ground truth either, since drift is a property of the whole
+trajectory against the goal and the human reads the same window the judge does;
+the number measures reader agreement, not correctness, and is reported as such.
+If agreement is poor, drift is a qualitative read and every number that reports
+it says so.
 
 ## 4. Compute axis (token definition) — proposed default, flagged
 
