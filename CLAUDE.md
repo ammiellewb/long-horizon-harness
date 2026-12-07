@@ -206,7 +206,7 @@ Mark every number you carry forward as **[verified]** (you read the artifact), *
 
 ## Status (update every session)
 
-_Last updated: 2026-12-05, agent session (see LOG.md)._
+_Last updated: 2026-12-06, agent session (see LOG.md)._
 
 - **Project is independent since 2026-12-04** (group stopped). All repos are Ammielle's clones; everything through 2026-11-29 is committed and pushed (main repo `master`, textquests fork `ammielle/tales-scout` and `main`). `results/` is now tracked in textquests.
 - CookingWorld 6-config analysis complete (Symposium doc, 30 Jul). ALE first/persisted split agreed 2026-11-07; CookingWorld ALE numbers stay undifferentiated.
@@ -214,11 +214,11 @@ _Last updated: 2026-12-05, agent session (see LOG.md)._
 - **Belief probe instrument v3 (2026-12-04)**: step alignment fixed (probes were scored against post-action state the reader had not seen), matcher v2.1 (container contents, prose, truncated room names), validated by an LLM-judge audit (58/60 agreement, 7% residual over-count, `scout/audit_matcher.py`). ALE units v1 13,165 -> v3 2,673. Location accuracy is saturated (96-99%) and no longer discriminates. HARNESS_PATCHES.md §7.
 - `scout_report/RUBRIC.md` v1.4 frozen (alignment, matcher v2.1, judge-audit protocol). Token-definition default (input + cache + reasoning + output) adopted in §4.
 - **P1-P3 haiku grids 2026-11-12, re-read under v3** (zork1, 5 seeds; HARNESS_PATCHES.md §7) [verified]: P1 window40 score parity at 4.3x fewer tokens, ALE flat; P2 scratchpad score -14 at 3.6x tokens with no channel gain (the earlier "ALE up" did not survive v2.1); P3 enforced info-seek removes ALE-first (0.09 -> 0.00/probe) and cuts latency 46 -> 6 at flat score and tokens. Caveat: the probe can read the injected listing, so ALE-persisted is the clean P3 statistic and it is inconclusive at n=5.
-- **P3b/P3c combat-guarded P3 (2026-12-04/05, haiku, §7.3-7.4)**: text-only guard v2 (P3c) gives zero deaths on injected turns; score 35.6 vs baseline 38.8 because haiku dies in troll fights on its own turns in 3/5 seeds. Combat deaths end 5/10 baseline and 10/15 P3-family runs: 5-seed score means on haiku zork1 are dominated by this.
+- **Death-continuing scoring rule adopted 2026-12-06** (`--continue_after_death`; Zork resurrects, deaths are logged events). 10-seed haiku grids on the direct Anthropic key (HARNESS_PATCHES.md §7.5-7.6) [verified]: baseline 33.3 vs P3c 34.7; deaths/run 0.70 vs 1.20 with zero on injected turns (P3c explores further and meets more villains); ALE-first 0.09 -> 0.02; **ALE-persisted 2.6% vs 2.9%, not lower, so M1 is declared to move ALE-first and latency only**; latency 37 -> 13. Earlier 5-seed P3b/P3c grids (§7.3-7.4) are superseded by this grid.
 - **Sonnet C1 replication of P1/P3 2026-11-29** (HARNESS_PATCHES.md §5) [verified]: P3 ALE 1.3x down, latency halves, but injected moves are game turns and killed the agent mid-combat in 1 seed (same on haiku); P1 3.7x fewer tokens at score -10. Direction survives on the stronger model, magnitude mostly does not.
 - Multi-seed plots in `scout/plots_out_tales/multiseed/`. Drift measurement unreliable in both implementations; qualitative only.
-- Spend: OpenRouter account credits $23.03, but the **key limit is $50 with $3.49 left; raise the key limit before the next grid** [verified 2026-12-05]. Anthropic personal key ~$39 left [reported, minus ~$1 of audits]. claude-sonnet-4-5 retired from the direct API 2026-11-30; sonnet grids cannot be extended there.
-- Next: decide the death problem (10 seeds, death-free scoring window, or wishbringer) before more haiku grids; drift two-judge slice (~$3); P1 K sweep; write-up draft.
+- Spend: Anthropic personal key ~$22 left [estimated; ~$17 spent 2026-12-06]. OpenRouter account credits $23.03 but the **key limit is $50 with $3.49 left; mentor asked to raise it**. claude-sonnet-4-5 retired from the direct API 2026-11-30.
+- Next: deterministic scanners on the cont grids; drift two-judge slice (~$3); pre-register a belief-revision mechanism for ALE-persisted (the channel M1 does not move); P1 K sweep; write-up draft.
 
 ## Open decisions (Ammielle decides; agent proposes a default and records it)
 

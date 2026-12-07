@@ -492,3 +492,60 @@ ran 15 hours wall-clock for that reason. Billed: P3b $0.79, P3c about $2.26
 including its probe replay [verified from OpenRouter usage deltas]. Plot:
 `scout/plots_out_tales/multiseed/p3_variants_haiku.png` (n-alive panel shows
 the deaths).
+
+### 7.5 Death-continuing scoring rule, pre-registered 2026-12-06 (before launch)
+
+**Problem.** Combat deaths end 5 of 10 baseline and 10 of 15 P3-family haiku
+runs (§7.4). Jericho reports done=True on every Zork I death and the wrapper
+stopped there, so a 5-seed score mean on haiku is mostly a count of who fought
+the troll. Zork I itself resurrects the player (10-point penalty, items
+scattered, third death permanent), verified by replaying a dead run through
+the engine: it keeps accepting moves [verified].
+
+**Rule.** `--continue_after_death`: a death is a logged event (`death: true`
+on the fatal step, `deaths` and `death_steps` at top level); the run continues
+until victory, a permanent death (no resurrection text), an emulator halt, or
+the step cap. Score keeps the game's own penalty. This is a scoring rule, not
+a mechanism; it is applied identically to every condition in the grid and is
+off for all earlier run_ids.
+
+**Grid.** claude-haiku-4-5-direct (haiku-4.5 snapshot 20251001 on the
+personal Anthropic key, because the OpenRouter key cap is $3.49), zork1,
+seeds 0-9, 300 agent steps, two run_ids: `tales_baseline_cont_20261206`
+(no mechanism) and `tales_p3c_cont_20261206` (`--info_seek_every 10
+--info_seek_guard combat`). Cost [estimate from sonnet direct runs' token
+shape at haiku prices $1/$0.10/$5]: ~$0.5 per 300-step run, 20 runs ~$10;
+probe replay (haiku reader, direct, cadence 5) ~$5. Budget $17 of the ~$39
+on the key. Provider differs from the Nov grids (OpenRouter), so the two
+conditions here are compared with each other; comparisons to §4 to §7.4
+carry a provider caveat.
+
+**Predictions.**
+1. Deaths per run: baseline 0.8 to 1.5 (one troll death in most seeds, some thief deaths); P3c within 0.3 of baseline, with zero deaths on injected turns. If P3c shows more deaths, the guard is leaking.
+2. Mean final score at 300 steps: both above the death-truncated means (38.8, 35.6); P3c within 5 of baseline. The 10-seed min-max range narrows relative to §7.4.
+3. ALE-first per probe: P3c below baseline by at least 3x (§7.4: 0.00-0.01 vs 0.09). ALE-persisted per contradiction event: this is the clean test; prediction P3c <= baseline. If P3c is higher on 10 seeds as it was on 5 (§7.4), enforced info-seek is declared to move ALE-first only.
+4. Correction latency median: P3c <= half of baseline.
+5. Interface, liveness and drift heuristic rates (deterministic scanners): unchanged, as in every P3 grid so far.
+
+### 7.6 Death-continuing grid results (2026-12-06) [verified, `scout/patch_verdicts_cont.json`]
+
+haiku-4.5 (direct Anthropic key), zork1, 10 seeds each, 300 agent steps, runs
+continue through Zork's resurrection. 19 of 20 runs reached the step cap; P3c
+seed 3 died three times and the third death is permanent (game over at step
+165). Reader for probes: the same haiku-4.5 snapshot, direct, cadence 5.
+
+| condition | n | score (min-max) | Mtok/run | deaths/run (on injected turn) | death causes | ALE-first/probe | total ALE/probe | persisted/contradiction | latency med (cens) | location acc |
+|---|---|---|---|---|---|---|---|---|---|---|
+| baseline | 10 | 33.3 (15-49) | 4.10 | 0.70 (0) | troll 4, grue 2, thief 1 | 0.09 | 0.92 | 36/1395 (2.6%) | 37 (8%) | 99% |
+| P3c guard v2 | 10 | 34.7 (14-49) | 4.52 | 1.20 (0) | troll 7, thief 4, other 1 | 0.02 | 0.12 | 60/2065 (2.9%) | 13 (10%) | 95% |
+
+Against the §7.5 predictions:
+1. **Fails in the direction not anticipated.** Zero deaths on injected turns (the guard works), but P3c dies 0.5 more per run than baseline, not within 0.3. The deaths come later (median step 188 vs 67) and are troll and thief fights; the P3c runs reach more of the dungeon and meet more villains. This is exposure, and it costs 10 points and the inventory each time.
+2. Partly. P3c is within 5 of baseline (34.7 vs 33.3). Neither mean is above the death-truncated means from §7.4 (38.8, 35.6); continuing through a death does not add score on this actor because each death costs 10 points and scatters the items, and the provider changed. The 10-seed min-max range did not narrow (15-49 either way): seed spread on haiku is the dominant variance even with deaths handled.
+3. **ALE-first holds (0.09 to 0.02, 4.5x). ALE-persisted does not** (2.6% vs 2.9% of contradiction events, 36 vs 60 episodes; per-run medians 3.1% vs 2.4%). Under the pre-registered rule, **enforced information-seeking is declared to move ALE-first only.** It stops false beliefs from forming by putting the evidence in front of the agent; it does not make the agent revise a belief it already holds against evidence it has already seen.
+4. Holds. Median correction latency 37 to 13 steps.
+5. Not yet re-scanned; the multi-seed plot's cumulative deterministic-error panel shows P3c above baseline, which is mostly its extra logged steps (injected turns count as steps).
+
+What this changes in the story. The P3 family's headline from §4 ("total ALE 3.3x down") rested on the probe copying the injected listing. With ten seeds, no censoring by death, and the clean statistic, the result is narrower and more useful: M1 enforced info-seek moves ALE-first and correction latency, leaves ALE-persisted where it was, costs nothing in score or tokens per step, and increases exposure to the game's hazards by moving the agent further. That is a channel-specific signature (C2), and ALE-persisted stays open for a belief-revision mechanism rather than an evidence-gathering one.
+
+Cost [estimated from per-step token logs at $1/$0.10/$5]: runs $11.85, probes $5.38; about $17 on the Anthropic key, matching the §7.5 estimate. Plot: `scout/plots_out_tales/multiseed/cont_haiku.png` (n alive stays at 10).
