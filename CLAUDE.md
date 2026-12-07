@@ -206,7 +206,7 @@ Mark every number you carry forward as **[verified]** (you read the artifact), *
 
 ## Status (update every session)
 
-_Last updated: 2026-12-06, agent session (see LOG.md)._
+_Last updated: 2026-12-07, agent session (see LOG.md)._
 
 - **Project is independent since 2026-12-04** (group stopped). All repos are Ammielle's clones; everything through 2026-11-29 is committed and pushed (main repo `master`, textquests fork `ammielle/tales-scout` and `main`). `results/` is now tracked in textquests.
 - CookingWorld 6-config analysis complete (Symposium doc, 30 Jul). ALE first/persisted split agreed 2026-11-07; CookingWorld ALE numbers stay undifferentiated.
@@ -217,8 +217,8 @@ _Last updated: 2026-12-06, agent session (see LOG.md)._
 - **Death-continuing scoring rule adopted 2026-12-06** (`--continue_after_death`). 10-seed haiku grids on the direct Anthropic key (HARNESS_PATCHES.md §7.5-7.9) [verified]: baseline / P3c / P3c+P6 score 33.3 / 34.7 / 29.8; ALE-first per probe 0.09 / 0.02 / 0.01; **ALE-persisted per contradiction event 2.6% / 2.9% / 3.2%, moved by neither evidence gathering (M1) nor a revision prompt (P6)**; latency 37 / 13 / 6 (6 is the probe-cadence floor). Deaths 0.7 / 1.2 / 1.3 per run, zero to one on injected turns. Conclusion so far: on haiku, ALE-persisted is not prompt-fixable; next test is structural (M3 belief table).
 - **Sonnet C1 replication of P1/P3 2026-11-29** (HARNESS_PATCHES.md §5) [verified]: P3 ALE 1.3x down, latency halves, but injected moves are game turns and killed the agent mid-combat in 1 seed (same on haiku); P1 3.7x fewer tokens at score -10. Direction survives on the stronger model, magnitude mostly does not.
 - Multi-seed plots in `scout/plots_out_tales/multiseed/` (cont_haiku.png is the current headline figure). Drift: two-judge slice done 2026-12-06 (98 windows, kappa 0.42; both judges see less drift under P3c; 13 windows await the user's adjudication in `scout/drift_adjudication_20261206.md`); the heuristic scanner stays unusable.
-- Spend: Anthropic personal key ~$12 left [estimated; ~$27 spent 2026-12-06]. OpenRouter key limit $3.49 of $50 left (account credits $23); mentor asked 2026-12-06 to raise it. claude-sonnet-4-5 retired from the direct API 2026-11-30.
-- Next: user adjudicates the 13 drift windows; pre-register an M3 belief-table mechanism vs P6 for ALE-persisted (~$9, after the key is raised); guard v3 (remember villain until room change); first write-up draft.
+- Spend: **Anthropic personal key is empty** (400 credit error 2026-12-07 11:04; token-log estimates undercounted). OpenRouter: new $250 key from the mentor in both .env files (2026-12-07), ~$12 committed to the P7 grid and a provider-control baseline. claude-sonnet-4-5 retired from the direct API 2026-11-30. All further grids run on OpenRouter (or-claude-haiku-4-5, same snapshot).
+- Next: P7 belief table (M3) and provider-control baseline running on OpenRouter 2026-12-07 (HARNESS_PATCHES.md §7.10, LOG); then probes, verdicts, §7.11. User adjudicates the 13 drift windows. Guard v3. First write-up draft.
 
 ## Open decisions (Ammielle decides; agent proposes a default and records it)
 
