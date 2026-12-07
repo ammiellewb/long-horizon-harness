@@ -549,3 +549,60 @@ Against the §7.5 predictions:
 What this changes in the story. The P3 family's headline from §4 ("total ALE 3.3x down") rested on the probe copying the injected listing. With ten seeds, no censoring by death, and the clean statistic, the result is narrower and more useful: M1 enforced info-seek moves ALE-first and correction latency, leaves ALE-persisted where it was, costs nothing in score or tokens per step, and increases exposure to the game's hazards by moving the agent further. That is a channel-specific signature (C2), and ALE-persisted stays open for a belief-revision mechanism rather than an evidence-gathering one.
 
 Cost [estimated from per-step token logs at $1/$0.10/$5]: runs $11.85, probes $5.38; about $17 on the Anthropic key, matching the §7.5 estimate. Plot: `scout/plots_out_tales/multiseed/cont_haiku.png` (n alive stays at 10).
+
+### 7.7 P6, belief-revision prompt on top of P3c (pre-registered 2026-12-06, before launch)
+
+**Why.** §7.6: enforced info-seek (M1) moves ALE-first and latency, not
+ALE-persisted. The mechanism that should move ALE-persisted is one that makes
+the agent revise a belief when evidence arrives, not one that fetches more
+evidence. P6 is the cheapest such mechanism: a fixed instruction appended to
+the user message whenever it carries direct state evidence (an inventory
+listing, injected or the agent's own, or an info-seek block), telling the
+agent to compare the evidence with its recent assumptions and open its
+reasoning with "CORRECTION:" if anything differs. No extra API calls; the
+cost is output tokens. Stacked on P3c so a check fires at least every 10
+agent steps and the contradiction-event denominator stays controlled.
+
+**Grid.** claude-haiku-4-5-direct, zork1, seeds 0-9, 300 agent steps,
+`--continue_after_death --info_seek_every 10 --info_seek_guard combat
+--revision_check`, run_id `tales_p3c_p6_cont_20261206`. Comparison set: the
+§7.6 grids (same provider, seeds, scoring rule). Cost ~$6 runs + ~$3 probes
+on the Anthropic key (~$22 available). Pre-flight `preflight_patches/preflight_p6` OK.
+
+**Predictions.**
+1. ALE-persisted per contradiction event below both P3c (2.9%) and baseline (2.6%); target under 1.5%. If it is not below P3c, a prompt-level revision instruction does not move ALE-persisted on this actor and the next candidate is a structural one (harness-maintained belief table diffed against listings, which is M3).
+2. Median correction latency at or below P3c's 13 steps.
+3. ALE-first per probe unchanged from P3c (0.02 ± 0.02): P6 acts after evidence arrives, not before.
+4. Score within 5 of P3c (34.7); tokens per run within 15% of P3c (4.52 Mtok), the difference being output tokens from CORRECTION lines.
+5. Deaths per run and injected-turn deaths as P3c (1.2, 0). P6 does not touch movement.
+6. "CORRECTION:" appears in at least 10% of checked steps; if it never appears, the instruction was ignored and the result is uninformative about revision rather than negative.
+
+### 7.8 Drift two-judge slice (2026-12-06) [verified, `scout/drift_slice_20261206.json`]
+
+RUBRIC v1.4 says drift has no engine ground truth, so the number is reader
+agreement. 98 eight-step windows (5 per run at steps 30/90/150/210/270, from
+the 20 death-continuing runs, injected entries stripped so judges are blind
+to condition), judged by claude-sonnet-5-5 and openai/gpt-oss-120b with the
+same written definition. Cost $0.36.
+
+| | n windows | sonnet-5-5 drift | gpt-oss-120b drift | both | 
+|---|---|---|---|---|
+| baseline | 50 | 12 | 5 | 5 |
+| P3c | 48 | 6 | 2 | 1 |
+
+Raw agreement 87%, Cohen's kappa 0.42 (moderate). 12 of the 13 disagreements run
+one way: sonnet labels maze wandering and room cycling "no stated purpose,
+no mapping" as drift; gpt-oss labels the same windows "systematically
+exploring", which is a subgoal. That is the definitional boundary the rubric
+left open (aimless exploration vs purposeful search), not judge noise, and
+it is the question a human adjudicator can answer. The 13 windows are in
+`scout/drift_adjudication_20261206.md` with a `human:` line each; that is
+the whole human labelling task for drift, about 30 minutes.
+
+Qualitative read, X of Y as the rubric requires: both judges see less drift
+under P3c than baseline (6 vs 12 of ~50 for sonnet, 2 vs 5 for gpt-oss),
+concentrated in steps 60 to 270; no drift in the first 30 steps by either
+judge. Consistent with the forced `look` every 10 steps re-anchoring the
+agent, and with the CookingWorld finding that structure suppresses drift.
+Not a number to headline: it is 1 to 5 windows out of 48 on the strict
+(both-judges) count.
