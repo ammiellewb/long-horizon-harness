@@ -648,3 +648,32 @@ within-model counterpart: it also persists across harness mechanisms.
 Spend 2026-12-06 on the Anthropic key, all estimated from per-step token
 logs at public prices: runs $18.16 (three grids), probes $8.41, drift judge
 $0.33, total about $27. Remaining on the key roughly $12 [estimated].
+
+### 7.10 P7, harness-maintained belief table (M3) on top of P3c, pre-registered 2026-12-07 before launch
+
+**Why.** §7.9: a revision prompt (P6) shortens how long a false belief lives
+but does not reduce how many beliefs survive a contradicting observation.
+The structural version of the same idea is a belief table the harness keeps
+and shows on every step: current room, the inventory as last evidenced (last
+listing, updated by "Taken."/"Dropped." results), and the diff between the
+last two listings. The diff is the contradiction made explicit by the
+harness instead of being left for the model to notice. This is M3 (state
+externalization) and the CookingWorld result that inventory state cut
+forgetting from 42% to 34% is the prior. It is NOT P2: no room trail and no
+movement list, which were P2's exploration anchor. Built only from past
+observation text; no engine state.
+
+**Grid.** claude-haiku-4-5-direct, zork1, seeds 0-9, 300 agent steps,
+`--continue_after_death --info_seek_every 10 --info_seek_guard combat
+--belief_table`, run_id `tales_p3c_p7_cont_20261207`. Comparison set: §7.6
+and §7.9 grids. Cost ~$6.5 runs on the Anthropic key (~$12 left) and ~$3
+probes on the new $250 OpenRouter key (haiku reader, same snapshot;
+provider of the reader differs from the §7.6 probes, noted). Pre-flight
+`preflight_patches/preflight_p7` OK.
+
+**Predictions.**
+1. ALE-persisted per contradiction event below baseline (2.6%) and P3c (2.9%); target under 2%. If not, ALE-persisted on haiku is declared not harness-fixable by evidence, prompt, or state externalization, and the remaining explanation is model-limited (RQ3 territory).
+2. Total ALE per probe at or below P3c's 0.12 (the probe can also read the table, same caveat as the injected listing).
+3. Latency median at or below P6's 6 (cadence floor); ALE-first unchanged (0.01 to 0.02).
+4. Score within 5 of P3c (34.7); tokens within 15% of P3c (4.52 Mtok).
+5. Rooms visited per run at or above P3c's 30.0 (no P2-style anchoring); deaths per run 1.0 to 1.5 with zero on injected turns.

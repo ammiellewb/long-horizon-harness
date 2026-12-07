@@ -531,3 +531,9 @@ gemini second judge, ~$3); P1 K sweep; commit.
 - P6 grid DONE + probed (HARNESS_PATCHES.md §7.9): ALE-persisted 3.2% vs P3c 2.9% vs baseline 2.6% (prediction 1 FAILS: prompt-level revision does not move the channel); latency 13 -> 6 (at the cadence-5 floor); ALE-first 0.02 -> 0.01; score 29.8; CORRECTION used on 19% of checks; one injected-turn death via a parser-error gap in the guard window. Spend today ~$27 on the Anthropic key [estimated from token logs]; ~$12 left.
 - Plot cont_haiku.png now has three conditions. All work committed and pushed.
 - Next session: (a) the user's 13-window drift adjudication (scout/drift_adjudication_20261206.md); (b) pre-register M3 belief table (structural revision) vs P6 for ALE-persisted, needs the raised OpenRouter key or ~$9 Anthropic; (c) guard v3 (remember villain until room change); (d) write-up draft: the channel story is now complete enough for a first draft.
+
+## 2026-12-07, agent session: new OpenRouter key, P7 belief table
+
+- New OpenRouter key from the mentor in root .env ($250 limit, untouched; `/credits` 403s on it) [verified]. Copied into textquests/.env (the file the runners load); old key had $3.45 left. A .env.bak was created then deleted because `.env.*` is not gitignored.
+- P7 belief table implemented (`--belief_table`, class BeliefTable, shares the scratchpad slot with P2); offline fold over a real run matches engine inventory at step 119 [verified]; pre-flight preflight_patches/preflight_p7 OK. Verdict table gains a rooms-visited column (baseline 26.1, P3c 30.0, P3c+P6 28.6).
+- Grid before spend (HARNESS_PATCHES.md §7.10): tales_p3c_p7_cont_20261207, 10 seeds, direct haiku ~$6.5 (Anthropic, ~$12 left) + probes ~$3 (OpenRouter $250 key).
