@@ -677,3 +677,52 @@ provider of the reader differs from the §7.6 probes, noted). Pre-flight
 3. Latency median at or below P6's 6 (cadence floor); ALE-first unchanged (0.01 to 0.02).
 4. Score within 5 of P3c (34.7); tokens within 15% of P3c (4.52 Mtok).
 5. Rooms visited per run at or above P3c's 30.0 (no P2-style anchoring); deaths per run 1.0 to 1.5 with zero on injected turns.
+
+### 7.11 P7 result and provider control (2026-12-07) [verified, `scout/patch_verdicts_cont.json`]
+
+The Anthropic key ran dry mid-grid, so P7 and a provider-control baseline
+ran the same haiku-4.5 snapshot through OpenRouter (10 seeds each, death-
+continuing rule, probes with the same reader via OpenRouter).
+
+| condition | provider | n | score (min-max) | Mtok/run | output k/run | deaths/run (inj) | rooms | ALE-first/probe | total ALE/probe | persisted/contradiction | latency med |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| baseline | direct | 10 | 33.3 (15-49) | 4.10 | 13.5 | 0.70 (0) | 26.1 | 0.09 | 0.92 | 36/1395 (2.6%) | 37 |
+| baseline | OpenRouter | 10 | 30.7 (14-49) | 3.64 | 12.7 | 1.20 (0) | 28.7 | 0.13 | 1.15 | 26/1412 (1.8%) | 57 |
+| P3c | direct | 10 | 34.7 (14-49) | 4.52 | 14.2 | 1.20 (0) | 30.0 | 0.02 | 0.12 | 60/2065 (2.9%) | 13 |
+| P3c + P6 | direct | 10 | 29.8 (14-49) | 4.74 | - | 1.30 (1) | 28.6 | 0.01 | 0.12 | 63/1988 (3.2%) | 6 |
+| P3c + P7 | OpenRouter | 10 | 34.3 (5-49) | 7.24 | 42.8 | 0.90 (1) | 28.5 | 0.01 | 0.20 | 65/2269 (2.9%) | 16 |
+
+**Provider control.** Same model, two providers: score 33.3 vs 30.7,
+ALE-first 0.09 vs 0.13, persisted 2.6% vs 1.8%, latency 37 vs 57, deaths
+0.7 vs 1.2. Every one of these gaps is inside the seed spread (score 14-49
+on both), and the persisted gap between two baselines (0.8 points) is as
+large as any mechanism effect on that channel. This is the noise floor for
+10-seed haiku grids and it is now measured rather than assumed.
+
+**P7 against §7.10.** (1) **Fails**: ALE-persisted 2.9%, equal to P3c and
+inside the baseline-to-baseline spread. (2) Fails narrowly: total ALE per
+probe 0.20 vs 0.12. (3) Fails: latency 16, not at or below 6; ALE-first
+holds at 0.01. (4) Score holds (34.3 vs 34.7); tokens fail, +60%, and the
+breakdown says why: output per run tripled (14k to 43k), the table made the
+model verbose, and longer assistant turns compound into the prompt (15.7k
+to 24.6k per step). The table block itself is about 150 tokens. (5) Rooms
+28.5 (no P2-style anchoring, holds); deaths 0.9 per run with one on an
+injected turn (guard leak, third occurrence of the same gap).
+
+**Channel verdict, as pre-registered in §7.10.** ALE-persisted on haiku-4.5
+has now been attacked by evidence gathering (P3c), a revision prompt (P6)
+and state externalization (P7), stacked, with ten seeds each and no
+censoring by death, and it sits between 1.8% and 3.2% of contradiction
+events in all six conditions (60 runs), with the two baselines spanning
+that range by themselves. It is declared not harness-fixable by any of the
+three mechanism families this project built, and the remaining hypothesis
+is that it is model-limited: the RQ3 cross-model comparison (haiku vs sonnet
+vs a current open-weight model on the same grid) is the test, and the
+RQ3 prediction in CLAUDE.md §2 is that it persists there too. By contrast
+ALE-first is cleanly harness-fixable (0.09 to 0.01) and correction latency
+is harness-fixable down to the probe's resolution.
+
+Spend 2026-12-07 on the OpenRouter key: $23.44 [verified, key delta 250 to
+226.56], covering both grids, both probe runs and the resumed seed.
+Figures: `scout/plots_out_tales/multiseed/cont_haiku.png` (four mechanism
+conditions) and `provider_control_haiku.png`.
