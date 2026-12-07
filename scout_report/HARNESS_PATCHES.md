@@ -606,3 +606,45 @@ judge. Consistent with the forced `look` every 10 steps re-anchoring the
 agent, and with the CookingWorld finding that structure suppresses drift.
 Not a number to headline: it is 1 to 5 windows out of 48 on the strict
 (both-judges) count.
+
+### 7.9 P6 result (2026-12-06) [verified, `scout/patch_verdicts_cont.json`]
+
+| condition | n | score (min-max) | Mtok/run | deaths/run (inj) | ALE-first/probe | total ALE/probe | persisted/contradiction | latency med (cens) | CORRECTION used |
+|---|---|---|---|---|---|---|---|---|---|
+| baseline | 10 | 33.3 (15-49) | 4.10 | 0.70 (0) | 0.09 | 0.92 | 36/1395 (2.6%) | 37 (8%) | - |
+| P3c | 10 | 34.7 (14-49) | 4.52 | 1.20 (0) | 0.02 | 0.12 | 60/2065 (2.9%) | 13 (10%) | - |
+| P3c + P6 | 10 | 29.8 (14-49) | 4.74 | 1.30 (1) | 0.01 | 0.12 | 63/1988 (3.2%) | 6 (2%) | 53/274 checks (19%) |
+
+Against the §7.7 predictions: (1) **fails**: ALE-persisted per contradiction
+event is 3.2%, not below P3c (2.9%) or baseline (2.6%); per-run medians 3.0%
+vs 2.4%. Under the pre-registered rule, a prompt-level revision instruction
+does not move ALE-persisted on this actor, and the next candidate is
+structural (a harness-maintained belief table diffed against each listing,
+which is M3). (2) Holds: median latency 13 to 6 steps, censored 10% to 2%.
+Note that 6 is close to the probe cadence of 5, so P6 is at the floor of what
+this instrument can resolve; a cadence-1 probe on a subsample would be needed
+to see below it. (3) Holds: ALE-first 0.02 to 0.01. (4) Holds, barely: score
+29.8 is 4.9 below P3c, tokens +5%. (5) Holds in count (1.3 vs 1.2 deaths per
+run, same causes); one death on an injected turn, because a parser error
+("I don't know the word 'about'") sat between the thief sighting and the
+injected turn and the two-observation guard window missed it. A guard that
+remembers a villain sighting until the next room change would close this.
+(6) Holds: the agent opened with CORRECTION on 19% of checked steps, so the
+instruction was read and used.
+
+Reading. The agent revises faster when told to, and it does not stop forming
+false beliefs that survive a contradiction. Put together with §7.6: evidence
+gathering (M1) removes first-occurrence errors, a revision prompt shortens
+how long an error lives, and neither reduces the number of errors that
+outlive at least one contradicting observation. That count is the
+ALE-persisted channel as defined in CLAUDE.md §2, and on haiku it has sat at
+2.6 to 3.2% of contradiction events across four conditions and 40 runs. The
+honest summary for the write-up is that ALE-persisted on this actor is not
+prompt-fixable; whether it is structure-fixable (M3 belief table) or
+model-limited is the next pre-registered question, and the RQ3 prediction
+in CLAUDE.md §2 (ALE-persisted persists across model generations) now has a
+within-model counterpart: it also persists across harness mechanisms.
+
+Spend 2026-12-06 on the Anthropic key, all estimated from per-step token
+logs at public prices: runs $18.16 (three grids), probes $8.41, drift judge
+$0.33, total about $27. Remaining on the key roughly $12 [estimated].
