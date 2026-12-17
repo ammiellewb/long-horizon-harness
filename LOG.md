@@ -720,3 +720,20 @@ Work breakdown, each item one session or less, in order. Items 1-6 need no API s
 6. Write-up draft v0 from README findings plus HARNESS_PATCHES, marked draft.
 7. (spend, needs approval) Frontier tier for off / enforced / state on one non-Anthropic model, zork1 only, 5 seeds: estimate to be written before launch.
 8. (user) 13-window drift adjudication; message to mentor about the key.
+
+### Items 1 and 2 done (2026-12-17, no API spend)
+
+**Item 1.** `play_tales.py` writes `failed_calls` (error, `finish_reason`, `refusal`) on any step that needed a retry, and the log line and the run-ending message carry the reason. Covers OpenAI-compatible agents, OpenRouter included. Tested with stubbed responses (content filter, length cut-off, bad JSON, then success). Retry behaviour is unchanged.
+
+**Item 2.** `python scout/matched_tokens.py [--score peak] [--plot F]`. Tables `scout/matched_tokens_20261217.json` and `scout/matched_tokens_peak_20261217.json`, plot `scout/plots_out_tales/multiseed/matched_spend_zork1.png`. zork1, seeds 0-4, budgets at 10, 25, 50 and 75% of the baseline arm's mean spend, on two axes: total tokens (adopted definition) and USD at OpenRouter list price fetched 2026-12-17. Runs stopped by the step cap below a budget are dropped and n is printed. Permutation p-values are uncorrected. All numbers [verified].
+
+1. **ALE-first effect survives matching.** Enforced is below off at every budget with all seeds present: 6/6 cells deepseek, 8/8 haiku-4.5, 8/8 haiku-5.5, 8/8 sonnet-5.5 (cells are nested budgets of the same runs, so they are not independent). Rates on haiku-5.5: off 0.144-0.226, enforced 0.012-0.030; sonnet-5.5: off 0.101-0.200, enforced 0.017-0.048. Prompted is also lower in every cell (23/23), with a smaller gap. The probe can read the injected listing, so this stays a ceiling.
+2. **No score effect that survives the number of comparisons.** Largest: sonnet-5.5 enforced at 50% of baseline tokens, 102.8 (99-108) vs 127.2 (84-154), p=0.048; deepseek enforced at the same point, 71.4 (54-80) vs 55.2 (40-73), p=0.056. Opposite signs by tier, as Freehand would predict. Suggestive only.
+3. **state_w10 is cheap in tokens, not in dollars.** Whole run, relative to off: haiku-4.5 0.12x tokens and 1.03x cost; deepseek 0.14x tokens and 0.61x cost. The window moves the prefix every step, so cache reads go to about 0% (haiku) while full-history arms read about 97% of input from cache. The token definition therefore decides this result: an open decision with consequences.
+4. **Deepseek restarts the game voluntarily** in 4 zork1 runs, one in each of off, prompted, state and state_w10, none in enforced. In each case it had just died or got lost, and its reasoning says a clean restart beats recovery. Score resets to 0. Off seed 4 peaked at 78 and is recorded as 20. Best score per run: off 64.0, prompted 69.6, enforced 81.4 (p=0.056), state 69.4, state_w10 50.2. So part of the reported 52 to 78 gain for enforced is one restart in the baseline.
+
+**Corrections to the 2026-12-15 entry.**
+- Spend: I attributed the cost overrun to deepseek at full history. Wrong. At list price the deepseek runs cost $2.22, haiku-4.5 runs $6.66, and the haiku-4.5 probes $26.16 ($35.03 of the $42.02 billed; the remaining $7 is not itemised, cache-write premiums are one candidate [unverified]). Probes are the main cost of a cheap-model grid and should lead any estimate.
+- "state_w10 holds zork1 score at 7 to 8 times fewer tokens" is true for tokens and misleading as a saving; see point 3. README and Status corrected.
+
+Next: item 3 (RQ5 decorrelation). Score checkpoints must use best score so far, because of point 4.
