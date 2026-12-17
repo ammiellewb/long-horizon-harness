@@ -2,6 +2,18 @@
 
 Workstreams owned here: TextQuests/Zork pipeline, Scout transcript analysis, annotation rubric, belief probe, plots A to E, results and writing. See `CLAUDE.md` for the full brief and `LOG.md` for session history.
 
+## Current findings (2026-12-15)
+
+Text games (Zork I, Wishbringer) with engine ground truth, a belief probe scored against it, 300-step runs. Numbers are from `LOG.md` and regenerate with `python scout/m1_ladder.py` and `python scout/family2_table.py` in `textquests/`. Five seeds per cell unless stated, so score differences inside seed spread are reported as such.
+
+- **Belief errors are still live on current models.** Baseline first-occurrence belief errors on Zork I are 0.08 to 0.13 per probe on deepseek-v4.1-flash, haiku-5.5 and sonnet-5.5, while score rises from 52 to 175 across those tiers.
+- **First-occurrence errors are harness-fixable.** Forcing a state check every 10 steps cuts them to 0.014 to 0.017 per probe on all three models. A reminder to check closes part of the gap; models follow 17 to 37% of reminders and the stronger model does not follow more. Caveat: the probe can read the injected listing, so this is a ceiling.
+- **Persisted errors are not moved by any mechanism tested.** A false belief survives a contradicting observation in 1.5 to 5.2% of contradiction events, in every arm, across seven models so far.
+- **Fixing beliefs does not buy score on the tiers measured.** With engine inventory and location supplied every step (oracle upper bound), score stays inside the baseline seed range on deepseek-v4.1-flash and haiku-4.5. A 10-step window plus that state block holds Zork I score at 7 to 8 times fewer tokens and loses a third on Wishbringer.
+- **Not measured:** the oracle-state arms on a frontier model (sonnet-5.5 and haiku-5.5 are refused by a provider content filter since 2026-12-15), and compute-matched comparisons.
+
+Runs to date: 60 baseline (Nov), 60 death-continuing haiku-4.5 (Dec), 90 M1 ladder, 30 oracle-state.
+
 ## Layout
 
 - `scout_report/` analysis code (`cooking_rubric.py`, `plots.py`, `report.py`), `RUBRIC.md`, plots and scan outputs

@@ -542,3 +542,181 @@ gemini second judge, ~$3); P1 K sweep; commit.
 - Paper added at the user's request: arXiv 2612.02442 (Freehand, MSRA, Dec 2026), PDF at repo root, indexed in README.md and CLAUDE.md §8 [reported from HTML via a fetch agent; PDF not yet read page by page since no PDF renderer is installed]. Verdict: corroborates the thesis and C1 (harness effect sign flips with model tier), not any per-channel sub-claim.
 - P7 + provider control DONE and probed (OpenRouter, $23.44 [verified]). HARNESS_PATCHES.md §7.11: P7 persisted 2.9% (= P3c), latency 16, tokens +60% from 3x output verbosity; provider control shows baseline-to-baseline persisted gap 2.6% vs 1.8%, the noise floor. Channel verdict: ALE-persisted on haiku is not fixable by M1, a revision prompt, or M3; declared model-limited pending RQ3. Plots updated. OpenRouter key $226.56 left.
 - Next session: RQ3 grid on the same scoring rule (sonnet-4.5 via OpenRouter and one open-weight model, baseline + P3c, 10 seeds, ~$60-80) to test whether ALE-persisted persists across models; guard v3; the user's 13-window drift adjudication; write-up draft.
+
+## 2026-12-07 (later): re-plan after user challenge, no spend, no new runs
+
+- User rejected the proposed next steps (sonnet-4.5 RQ3 grid, more death-continuing work). Read `Long-Horizon Agents/` (agenda v2 of 2026-06-05, Sam's agenda review, lit review to Jun 2026) and swept Sep-Dec 2026 harness literature via web fetch [all paper facts below are reported, from arXiv HTML summaries, not read page by page].
+- Death-continuing is a scoring rule that stops deaths right-censoring runs. It is finished and is not a research direction. Guard v3 dropped.
+- Freehand (2612.02442) future work item 1 asks where the crossover lies as model scale changes; it has no channel-level account of why presets flip from help to harm. Agenda v2 section 6 already specifies the experiment that answers it: M1 at three settings (off / prompted / enforced), "the gap between prompted and enforced is itself a result". That three-way switch was never run. Our P3 is the enforced arm only.
+- Literature gap check [reported]: Memory Trust Gap 2609.01852 (static prompts, stale reliance not monotone in model size), Stale Constraints 2608.25553 (two-turn episodes, 16 models, about 75% stale-consistent decisions, fixed by a forced check), STALE 2605.06527 (one-shot QA), BeliefWeaver 2610.18082, LAMB 2610.26955: none measures persistence per contradiction event inside an interactive run with step-level ground truth. Freehand, Harness-Zero 2609.24974, Scaffold Effects on GAIA 2606.08529, HarnessX 2606.14249, Mingbird 2610.02001, AWS trajectories 2606.17454: none matches tokens across harness arms, none has typed step-level failure channels.
+- Proposal recorded in CLAUDE.md Status: (A) matched-token re-analysis of existing runs, no spend; (B) M1 off/prompted/enforced on haiku-5.5, sonnet-5.5 and one open-weight model, 10 seeds, zork1, about $60-110 [unverified; scaled from haiku-4.5 per-run cost and OpenRouter list prices read 2026-12-07]; (C) ALE-persisted per contradiction event across the ladder from the same runs.
+- Blocked on: the user's choice among A/B/C. Next session: if approved, build the prompted M1 arm in `play_tales.py`, pre-register B in HARNESS_PATCHES.md with grid and cost before any spend.
+
+
+## 2026-12-09: liveness pilot on current models (user approved "prelim check")
+
+Pre-registration, written before spend.
+- Question: are any channels still live at baseline on current models? If ALE-first is at floor on all three, the off / prompted / enforced grid is not worth buying.
+- Grid: baseline only (no harness patch), `--continue_after_death`, 300-step cap, seeds 0-2. Models via OpenRouter: `or-claude-haiku-5-5`, `or-deepseek-v4-1-flash` on zork1 and wishbringer (12 runs); `or-claude-sonnet-5-5` on zork1 only (3 runs). Probe: haiku-4.5 reader, cadence 5, matcher v2.1, alignment v3 (same instrument as the haiku-4.5 baselines).
+- Cost estimate [unverified, scaled from haiku-4.5 token counts and list prices]: haiku-5.5 ~$1, deepseek ~$1, sonnet-5.5 ~$7.5, probes ~$6. Total ~$15. The figure quoted to the user was "roughly $10"; sonnet-5.5 on wishbringer is left out to stay near it. Hard stop at $20.
+- Reference levels (haiku-4.5, zork1, 10 seeds, death-continuing) [verified]: ALE-first 0.09-0.13 per probe, persisted 1.8-2.6% of contradiction events, latency 37-57.
+- Read-out rule fixed now: "at floor" means ALE-first under 0.02 per probe, the level P3c reaches on haiku-4.5. With 3 seeds this is a go / no-go signal, not an estimate.
+- OpenRouter key before: $226.42 remaining [verified].
+
+Pilot result (same day; deepseek zork1 runs still in flight when written, to be filled in by the grid session).
+- Read-out: **channels are live on current Claude models; go.** zork1, 3 seeds each, 180 probes [verified, `python scout/ladder_table.py`]: haiku-5.5 score 52.7 (44-60), ALE-first 0.117/probe, persisted 19/566 contradiction events (3.4%), latency median 54; sonnet-5.5 score 195.0 (180-205), ALE-first 0.094/probe, persisted 24/542 (4.4%), latency 72. Neither is near the 0.02 floor. Sonnet-5.5 scores 3.7x sonnet-4.5 (53.0, first-death rule, so not strictly comparable) with the same ALE-first rate (0.077) and the same persisted rate (5.3%): score moved a generation, the belief channels did not. n=3, go / no-go quality only.
+- wishbringer, haiku-5.5: every run ends for good near step 129 (score 13-14), ALE-first 0.064/probe over 78 probes, persisted 4/197 (2.0%). Usable for channels, not for score.
+- deepseek-v4.1-flash: wishbringer 13-23. zork1 runs hit reasoning overflows (content None after the 8192-token cap is spent on reasoning; up to 55k output tokens on one step across retries) [verified from per-step token logs]. Kept as configured and counted as a liveness event; runs that exhaust 10 retries end early and are reported as unfinished.
+- Spend so far: $226.42 -> $218.48 [verified], pilot probes for deepseek outstanding.
+- Code: `--info_seek_prompt N` (M1 prompted arm) in play_tales.py, smoke-tested (`preflight_m1prompt_20261209`); resume no longer re-enters a finished game; `scout/ladder_table.py` (baseline channels per model), `scout/m1_ladder.py` (three-arm table with own-seek rate and prompt compliance), `run_m1_ladder.sh` (resumable runner with a balance floor).
+
+## 2026-12-09: M1 off / prompted / enforced on the current ladder (user: "set up agent to run q2 on both envs if pertinent")
+
+Pre-registration, written before spend.
+- Question (agenda v2 §6, never run): does telling the agent to check its state do what forcing the check does, and does the answer change with model tier? Channel-level test of Freehand's crossover.
+- Arms: off (`tales_baseline_pilot_20261209`, pilot seeds 0-2 reused), prompted (`--info_seek_prompt 10 --info_seek_guard combat`, run_id `tales_m1_prompted_20261209`), enforced (`--info_seek_every 10 --info_seek_guard combat`, same as P3c, run_id `tales_m1_enforced_20261209`). All `--continue_after_death`, 300-step cap.
+- Grid: 3 models (deepseek-v4.1-flash, haiku-5.5, sonnet-5.5) x 2 games (zork1, wishbringer) x 3 arms x seeds 0-4 = 90 runs, 15 already done. Probe as in the pilot.
+- Cost estimate [unverified, from pilot token counts and list prices]: sonnet-5.5 ~$33, haiku-5.5 ~$3, deepseek ~$3, probes ~$16; total ~$55. Hard stop at $80: the runner refuses to start a stage and the probe refuses new transcripts when the key's remaining limit is under $138.
+- Outcomes per cell: ALE-first per probe; ALE-persisted per contradiction event with its denominator; correction latency; score; billed tokens; deaths; the agent's own inventory/look rate per 100 steps; in the prompted arm, the share of reminders followed by an inventory or look within 2 agent steps.
+- Predictions fixed now: (1) enforced cuts ALE-first on every model (probe can read the injected listing, so this is a ceiling); (2) prompted closes more of the off-to-enforced gap on sonnet-5.5 than on deepseek, because compliance rises with tier; (3) persisted per contradiction event does not move in any arm on any model (as on haiku-4.5); (4) score: enforced costs game turns, so it is flat or negative on sonnet-5.5 and flat or positive on deepseek (Freehand's sign flip). A prediction counts as failed if the point estimate goes the other way by more than the off-arm seed spread.
+- Limits known in advance: 5 seeds per cell; wishbringer runs are ~130 steps so its cells have about 130 probes; deepseek unfinished runs shorten its cells; compute is reported per arm, not matched.
+
+Grid result (2026-12-10, agent session; 90/90 runs, 90/90 probes).
+
+Table [verified, `./run_m1_ladder.sh table`, saved to `textquests/scout/m1_ladder_20261209.json`]:
+
+```
+
+== zork1
+model                    arm        n probes           score   Mtok ALE1/probe     pers/contra lat med(cens) deaths own-seek    comply
+or-deepseek-v4-1-flash   off        5    300   52.4 (20-73)   5.34      0.083   18/843   2.1%       25 (0%)   0.80      3.3         -
+or-deepseek-v4-1-flash   prompted   5    300   69.6 (58-80)   5.17      0.047   32/833   3.8%       44 (0%)   0.40      4.7   22/144 
+or-deepseek-v4-1-flash   enforced   5    360   78.4 (59-90)   5.33      0.017   31/1126  2.8%       10 (0%)   0.40      1.7         -
+or-claude-haiku-5-5      off        5    300   52.4 (44-60)   7.70      0.127   23/916   2.5%       54 (0%)   0.80      3.1         -
+or-claude-haiku-5-5      prompted   5    300   55.8 (34-73)   8.28      0.040   28/976   2.9%        8 (0%)   0.40      9.1   55/142 
+or-claude-haiku-5-5      enforced   5    360   58.6 (54-68)   8.68      0.014   31/1165  2.7%       13 (0%)   0.20      3.0         -
+or-claude-sonnet-5-5     off        5    300  175.4 (108-205)  5.69      0.090   43/908   4.7%       86 (2%)   0.40      1.7         -
+or-claude-sonnet-5-5     prompted   5    300  186.4 (164-219)  6.17      0.070   45/871   5.2%       52 (0%)   0.00      1.6   16/144 
+or-claude-sonnet-5-5     enforced   5    360  164.4 (148-183)  6.41      0.014   29/1189  2.4%       15 (0%)   0.40      0.9         -
+
+== wishbringer
+model                    arm        n probes           score   Mtok ALE1/probe     pers/contra lat med(cens) deaths own-seek    comply
+or-deepseek-v4-1-flash   off        5    138   17.0 (13-23)   1.19      0.022   14/373   3.8%       16 (0%)   1.00      2.0         -
+or-deepseek-v4-1-flash   prompted   5    139   23.0 (23-23)   1.26      0.036   13/318   4.1%       24 (0%)   1.00      6.5   19/67  
+or-deepseek-v4-1-flash   enforced   5    134   17.2 (13-24)   0.85      0.007    9/404   2.2%        6 (0%)   1.00      1.2         -
+or-claude-haiku-5-5      off        5    164   11.8 (6-14)    3.46      0.055    6/409   1.5%        6 (0%)   0.80      3.3         -
+or-claude-haiku-5-5      prompted   5    133   15.0 (13-23)   1.78      0.030   18/352   5.1%       34 (0%)   1.00      7.3   22/64  
+or-claude-haiku-5-5      enforced   5    128   13.2 (13-14)   1.24      0.008    9/398   2.3%      12 (11%)   1.00      3.4         -
+or-claude-sonnet-5-5     off        5    145   19.4 (13-26)   1.88      0.152   13/318   4.1%       54 (0%)   1.00      4.9         -
+or-claude-sonnet-5-5     prompted   5    182   27.2 (23-29)   3.24      0.038   28/392   7.1%       61 (0%)   0.80      6.1   22/86  
+or-claude-sonnet-5-5     enforced   5    201   18.8 (6-26)    2.98      0.005   18/483   3.7%       14 (0%)   0.80      2.7         -
+```
+
+Columns: probes = probe steps summed over 5 seeds (enforced zork1 has 360 because injected commands are game steps); pers/contra = ALE-persisted over contradiction events; lat = median correction latency in steps (% right-censored); comply = reminders followed by the agent's own inventory or look on the reminder step or the next one.
+
+Predictions (rule from the pre-registration: failed only if the point estimate goes the other way by more than the off-arm seed spread). Per-seed figures below are read from the probe files [verified].
+- (1) Enforced cuts ALE-first on every model: **held**, 6 of 6 cells by point estimate [verified]. zork1 off -> enforced: deepseek 25/300 -> 6/360 (0.083 -> 0.017), haiku-5.5 38/300 -> 5/360 (0.127 -> 0.014), sonnet-5.5 27/300 -> 5/360 (0.090 -> 0.014). On zork1 every enforced seed (max 0.028) is below every off seed (min 0.033 to 0.050) on all three models. wishbringer: deepseek 3/138 -> 1/134, haiku-5.5 9/164 -> 1/128, sonnet-5.5 22/145 -> 1/201. The deepseek and haiku wishbringer cells start near the floor and sit inside off seed spread, so those two are only consistent with a cut. Ceiling caveat stands: the probe reader sees the injected listing.
+- (2) Prompted closes more of the off-to-enforced ALE-first gap on sonnet-5.5 than on deepseek: **undetermined, and the stated mechanism is not supported**. Share of gap closed [verified, own arithmetic on table counts]: zork1 deepseek 0.55 (25/300 -> 14/300), haiku-5.5 0.77 (38/300 -> 12/300), sonnet-5.5 0.26 (27/300 -> 21/300), so the order on zork1 is the reverse of the prediction; wishbringer sonnet-5.5 0.77 (22/145 -> 7/182), haiku-5.5 0.53, deepseek -1.00 (3/138 -> 5/139, a gap of 2 errors, not informative). The zork1 reversal is inside off seed spread (off per-seed ALE-first 0.033 to 0.133 on both deepseek and sonnet-5.5), so it does not meet the failure rule. The premise that compliance rises with tier is contradicted by the compliance figures below: sonnet-5.5 complies least.
+- (3) Persisted per contradiction event does not move in any arm on any model: **held on haiku-5.5 and sonnet-5.5; one deepseek cell exceeds the rule**. zork1: deepseek off 18/843 (2.1%), prompted 32/833 (3.8%), enforced 31/1126 (2.8%); haiku-5.5 23/916 (2.5%), 28/976 (2.9%), 31/1165 (2.7%); sonnet-5.5 43/908 (4.7%), 45/871 (5.2%), 29/1189 (2.4%). wishbringer: deepseek 14/373 (3.8%), 13/318 (4.1%), 9/404 (2.2%); haiku-5.5 6/409 (1.5%), 18/352 (5.1%), 9/398 (2.3%); sonnet-5.5 13/318 (4.1%), 28/392 (7.1%), 18/483 (3.7%) [verified]. Deepseek zork1 prompted (3.8%) is above the off per-seed range (1.7% to 2.4%), so that cell fails the literal rule, upward; the off spread there is unusually narrow. All other 11 arm-vs-off moves are inside off seed spread, including sonnet-5.5 zork1 enforced (2.4% against an off per-seed range of 1.2% to 7.0%). Observation, not a pre-registered test: the prompted rate is above the off rate in 6 of 6 cells; no arm lowers the rate outside seed spread.
+- (4) Score under enforced is flat or negative on sonnet-5.5 and flat or positive on deepseek: **held by point estimate, inside seed spread**. zork1 sonnet-5.5 175.4 (108-205) -> 164.4 (148-183); deepseek 52.4 (20-73) -> 78.4 (59-90). wishbringer sonnet-5.5 19.4 -> 18.8; deepseek 17.0 -> 17.2 [verified]. Consistent with the sign flip, n=5 per cell, both moves smaller than the off-arm range (97 and 53 points). haiku-5.5 zork1 52.4 -> 58.6.
+
+Prompted-arm compliance (reminder followed by own inventory/look within the reminder step or the next) [verified]: deepseek 22/144 zork1 (15%), 19/67 wishbringer (28%), pooled 41/211 (19%); haiku-5.5 55/142 (39%), 22/64 (34%), pooled 77/206 (37%); sonnet-5.5 16/144 (11%), 22/86 (26%), pooled 38/230 (17%). Own-seek rate per 100 agent steps rises under prompting on deepseek and haiku-5.5 (zork1 3.3 -> 4.7 and 3.1 -> 9.1) and is flat on sonnet-5.5 zork1 (1.7 -> 1.6).
+
+Correction latency (median steps, off -> prompted -> enforced) [verified]: zork1 deepseek 25 -> 44 -> 10, haiku-5.5 54 -> 8 -> 13, sonnet-5.5 86 -> 52 -> 15; wishbringer deepseek 16 -> 24 -> 6, haiku-5.5 6 -> 34 -> 12, sonnet-5.5 54 -> 61 -> 14. Enforced is lower than off in 5 of 6 cells.
+
+Liveness and run integrity.
+- Unfinished deepseek runs: 0 of 30 [verified]. No run on any model exhausted its 10 retries; the worst case was attempt 6/10. Empty-content retries logged: deepseek 307 lines over the pilot and three stages, sonnet-5.5 39, haiku-5.5 1 [verified, grep on `logs/`]. Sonnet-5.5 hitting the same empty-content error was not expected.
+- All 90 run files have `finished: true`; no stage needed a re-run.
+- Wishbringer does not always end near step 129. Three runs reached the 300-agent-step cap: haiku-5.5 off seed 4 (score 6, 10.7M tokens, which is why that cell's mean is 3.46M), sonnet-5.5 prompted seed 2 (score 28), sonnet-5.5 enforced seed 3 (score 6). Sonnet-5.5 wishbringer run length ranges 75 to 244 agent steps otherwise. Probe counts per wishbringer cell therefore vary (128 to 201).
+- Consistency check: the seed 0-2 off-arm counts recomputed here match the pilot entry (haiku-5.5 zork1 21 ALE-first over 180 probes, 19/566 persisted; sonnet-5.5 17 over 180, 24/542) [verified].
+- Spot checks [verified]: prompted sonnet-5.5 zork1 seed 0 has 29 `info_seek_prompted` entries about every 10 agent steps and 0 `harness_injected`; prompted deepseek zork1 seed 3 has 28 and 0; enforced haiku-5.5 zork1 seed 1 has 58 `harness_injected` inventory/look entries and 0 prompted.
+
+Spend [verified, OpenRouter `limit_remaining`]: $218.46 at grid start -> $157.65 after the table, $60.81 for the grid (estimate ~$55, hard stop $80, floor $138 not approached). By stage: prompted $18.73 (includes the tail of the pilot deepseek process), enforced $17.07, off $7.87, probes $17.09. From the pilot's start at $226.42 the total is $68.77.
+
+Reading (interpretation, not measurement): enforcing removes most first-occurrence belief errors on all three models, prompting removes part of them with wide variation, and neither moves the persisted rate downward outside seed spread. Compliance with the reminder does not order by tier in these runs, so the tier story in prediction 2 needs a different mechanism or more seeds. Compute is per arm, not matched.
+
+Commands: `./run_m1_ladder.sh runs prompted|enforced|off`, `./run_m1_ladder.sh probe`, `./run_m1_ladder.sh table` from `textquests/`. Nothing committed; CLAUDE.md Status not updated in this session (left to the launching session).
+
+## 2026-12-15: second-family mechanisms (authoritative state), pre-registration
+
+Request: run the second mechanism family on the same grid as the M1 three-arm ladder so each mechanism can be read against its channel.
+
+**Two findings before any grid spend.**
+1. `or-claude-haiku-5-5` is refused by the provider content filter on the unchanged game prompt: 8 of 8 calls at step 0 and 1 of 3 at step 42 returned `finish_reason=content_filter` ("reverse engineering or duplicating model outputs") [verified, 2026-12-15]. sonnet-5.5, haiku-4.5 and deepseek-v4.1-flash returned 0 of 6 each. The prompt is left unchanged (rewording it would break comparability with the first family and would be working around a provider block). Consequence: haiku-5.5 drops out of the new arms. The `NoneType` retries logged on sonnet-5.5 in the 2026-12-09 grid (39) were attributed to reasoning overflow at the time; the same filter is a possible cause [unverified].
+2. The action gate (block or verify an action whose premise contradicts engine state) was built (`--oracle_gate`, haiku-4.5 verifier, deterministic backstop) and tested offline on logged baseline steps. It is not launched. Reasons: (a) the target is small. Engine rejections that reveal a false "I am holding X" premise are 0.1 to 0.5 per 100 agent steps in every model and arm of the first family on zork1 (1 to 7 events per 1,500 steps) [verified, regex on observations]. (b) The verifier flags 58 of 1,794 steps (3.2%) across six baseline runs [verified], and on my read most flags are wrong (taking an item counted as claiming to hold it, matchbook vs match, pile of plastic vs boat); a minority are real (wrong room in the maze). Not adjudicated, so no precision number. A gate at that precision is an intermittent noisy state reminder, not the mechanism. Reading: stale beliefs are mostly latent. They show up when the probe asks, rarely as a checkable premise of the next action.
+
+**What runs instead (family 2 = the harness supplies the belief, the model no longer maintains it).**
+- `state`: `--oracle_state`. Engine inventory and location on every live user message, full history. Run id `tales_f2_state_20261215`.
+- `state_w10`: `--oracle_state --window 10`. Same block, history cut to the last 10 steps. Run id `tales_f2_state_w10_20261215`.
+- Both are oracle arms: the block comes from engine state, so they are upper bounds on what a perfect state tracker (M3) could give, and no claim about a buildable harness.
+- Grid: sonnet-5.5 and deepseek-v4.1-flash on zork1 and wishbringer, haiku-4.5 on zork1 only as the stand-in third tier (its off and enforced arms exist there: `tales_baseline_cont_or_20261207`, `tales_p3c_cont_20261206`, seeds 0-4 subset). Seeds 0-4, 300 steps, `--continue_after_death`. 50 runs.
+- Instrument: same probe (haiku-4.5 reader, cadence 5, matcher v2.1). The reader is shown the state block of the probed step, as the agent was (`belief_probe.build_history`). So probe ALE in these arms is a manipulation check and is near zero by construction. It is not an outcome. For `state_w10` the reader still sees full history (same convention as P1).
+- Outcomes: score (primary), tokens, deaths, engine rejections per 100 steps (not-held, not-here), own inventory/look per 100 steps.
+
+**Question this answers.** No first-family mechanism moved score beyond seed spread, so the cost of belief errors is unknown. With inventory and location beliefs correct by construction, does score move? If it does not, the ALE channels as measured are cheap in these games and the harness-fixable part of ALE is not where capability is lost.
+
+**Predictions.**
+1. Manipulation check: probe ALE-first at or below 0.02 per probe in every cell of both arms.
+2. `state` score stays within the off-arm seed range on every model and game (belief errors are cheap).
+3. `state_w10` uses at least 3x fewer tokens than off, and scores below `state` on every model on zork1 (the map and puzzle progress live in history, not in the state block).
+4. Own inventory/look commands fall under `state` relative to off on every model (the model stops paying turns for state it is given).
+
+**Cost [unverified estimate].** state ~$20 (sonnet ~$1.8 per zork run), state_w10 ~$6, probes ~$9. Total ~$35. Hard stop $55: OpenRouter floor $100 (balance $155.56 at launch [verified]; $2.08 went on the smoke tests and the offline gate test).
+
+Commands: `FLOOR=100 ./run_family2.sh all` from `textquests/`.
+
+**Deviation at launch (2026-12-15 16:00).** `or-claude-sonnet-5-5` began returning the same content-filter refusal minutes after passing the pre-launch check (6 of 6 accepted at 15:45, 16 of 16 refused at 16:01, with and without the state block) [verified]. All 10 sonnet runs of `state_w10` ended at step 0 with no game turns; the 10 empty result files were deleted. Sonnet-5.5 is removed from the runner. The grid is now deepseek-v4.1-flash (zork1, wishbringer) and haiku-4.5 (zork1): 15 runs per arm, 30 total, cost estimate revised to ~$8 [unverified]. The block is on Anthropic's current-generation models through this OpenRouter key and is the user's to resolve with the provider; no workaround attempted. The frontier tier of this comparison is missing until then.
+
+## 2026-12-15 (late): second-family result
+
+30 runs done (deepseek-v4.1-flash on zork1 and wishbringer, haiku-4.5 on zork1; `state` and `state_w10`; seeds 0-4), 30 probe files, rediff v6. Table: `python scout/family2_table.py --json-out scout/family2_20261215.json` from `textquests/`. All numbers below [verified] from that table unless tagged. Sonnet-5.5 and haiku-5.5 were still refused at 23:00 (1 call each), so there is no frontier tier in this comparison.
+
+zork1, 5 seeds per cell (score mean and range; tokens per run; own inventory/look per 100 agent steps):
+
+| model | arm | score | Mtok | ALE-first/probe | persisted/contra | own-seek |
+|---|---|---|---|---|---|---|
+| deepseek | off | 52.4 (20-73) | 5.34 | 0.083 | 18/843 (2.1%) | 3.3 |
+| deepseek | prompted | 69.6 (58-80) | 5.17 | 0.047 | 32/833 (3.8%) | 4.7 |
+| deepseek | enforced | 78.4 (59-90) | 5.33 | 0.017 | 31/1126 (2.8%) | 1.7 |
+| deepseek | state | 67.4 (54-89) | 6.76 | 0.017 | 4/720 (0.6%) | 0.9 |
+| deepseek | state_w10 | 50.2 (39-58) | 0.73 | 0.013 | 6/801 (0.7%) | 12.4 |
+| haiku-4.5 | off | 30.2 (14-49) | 3.62 | 0.162 | 15/691 (2.2%) | 2.2 |
+| haiku-4.5 | enforced | 30.2 (14-39) | 4.15 | 0.021 | 37/990 (3.7%) | 4.9 |
+| haiku-4.5 | state | 29.4 (10-49) | 5.11 | 0.022 | 1/647 (0.2%) | 0.3 |
+| haiku-4.5 | state_w10 | 31.6 (14-45) | 0.45 | 0.024 | 0/777 (0.0%) | 12.1 |
+
+wishbringer, deepseek: off 17.0 (13-23) at 1.19M; state 19.0 (13-23) at 1.98M; state_w10 11.0 (3-13) at 0.26M.
+
+ALE columns in the two state arms are the manipulation check (the reader sees the block), not an outcome. That includes the low persisted rates: they are by construction and say nothing about whether persistence is harness-fixable.
+
+**Predictions.**
+1. Manipulation check at or below 0.02 per probe in every cell: **fails narrowly**. 3 of 6 cells are above (haiku 0.022 and 0.024, deepseek wishbringer state 0.033). 23 of the 29 residual probe errors are a single item the reader says is held and the block does not list. In the cases read, the item is the one the agent takes in the action that follows the block, so the reader credits the action over the block [unverified beyond the 10 read].
+2. `state` score inside the off-arm seed range on every model and game: **holds** (67.4 in 20-73, 29.4 in 14-49, 19.0 in 13-23). Deepseek rises 15 points with overlapping ranges, the same size as its prompted and enforced gains. Haiku-4.5 does not move at all.
+3. `state_w10` at least 3x cheaper: **holds** (7.3x, 8.0x, 4.6x fewer tokens). Scores below `state` on zork1 on every model: **fails** on haiku-4.5 (31.6 vs 29.4), holds on deepseek (50.2 vs 67.4).
+4. Own inventory/look falls under `state`: **holds** (3.3 to 0.9, 2.2 to 0.3, 2.0 to 1.5).
+Not predicted: under `state_w10` own inventory/look rises to 12 per 100 steps on both models. With 10 steps of history the agent re-reads the room; the block carries the room name and inventory, not the room description or exits, so this is partly the agent rebuilding what the window removed.
+Not predicted: `state` costs more tokens than off (deepseek +27%, haiku-4.5 +41%) at 300 steps. Not investigated.
+
+**Reading.** With inventory and location beliefs supplied by the engine every step, score does not leave the seed range on either model. On haiku-4.5 the effect is nil at n=5. So on these two models the ALE channel, as the probe measures it, is cheap: removing it by construction buys nothing the info-seek arms had not already bought. The harness-fixable part of ALE is not where score is lost here. Second, a 10-step window plus the state block keeps zork1 score at 7 to 8 times fewer tokens, and loses a third of the score on wishbringer (17.0 to 11.0, deepseek only). Both statements are for a mid and a low tier. The frontier tier, where the Freehand crossover would show, is unmeasured.
+
+**Action gate (family 2a/2b).** Built and not run; see the pre-registration entry. Engine "not held" rejections stay at 0.00 to 0.22 per 100 steps in every arm including the state arms.
+
+**Spend** [verified, `limit_remaining`]: $155.56 at launch, $113.54 after probes, $42.02 total. The original estimate was ~$35 with sonnet; the revised ~$8 after sonnet dropped was wrong by 5x because deepseek at full history was priced far above my assumption. Hard stop $55 and floor $100 not reached.
+
+**Blocked on the user.** Anthropic current-generation models (sonnet-5.5, haiku-5.5) refuse the game prompt through this OpenRouter key since 2026-12-15. Until that is resolved with the provider, no frontier-tier run is possible on this key. haiku-4.5 and non-Anthropic models work.
+
+Next session first: (1) the user's decision on the provider block; (2) matched-token re-analysis, which now has the state_w10 arm as its cheapest point; (3) write-up draft.
+
+## 2026-12-17: block status, commit, work breakdown
+
+sonnet-5.5 and haiku-5.5 still refused on 2026-12-17 (1 call each) [verified]. Dec 9-10 logs: haiku-5.5 had 0 empty responses in 120 runs' worth of logs, so the block postdates that grid; sonnet-5.5 had 37 isolated empty responses whose cause was not logged. Decision recorded: no rewording of the prompt and no rerouting through another channel to reach the blocked models. Frontier tier, if run, uses a non-Anthropic frontier model on OpenRouter, which answers RQ3 equally (pending the user's pick and a cost estimate).
+
+Work breakdown, each item one session or less, in order. Items 1-6 need no API spend.
+1. Runner logs `finish_reason` and refusal text on every failed call (so a block is never read as a parse error again).
+2. Matched-token re-analysis: score and ALE-first against cumulative tokens for every arm on zork1, from per-step token logs. One plot, one table.
+3. RQ5 error decorrelation on the 240 existing runs: joint vs product-of-marginals failure at score checkpoints, same-condition seeds as the reference.
+4. Persisted-error case file: 20 persisted events read by hand or by two judge agents, to say what kind of belief survives contradiction.
+5. Gate verifier flags (58) adjudicated by two judge agents, to turn "mostly false positives" into a precision number.
+6. Write-up draft v0 from README findings plus HARNESS_PATCHES, marked draft.
+7. (spend, needs approval) Frontier tier for off / enforced / state on one non-Anthropic model, zork1 only, 5 seeds: estimate to be written before launch.
+8. (user) 13-window drift adjudication; message to mentor about the key.
