@@ -233,7 +233,8 @@ _Last updated: 2026-12-17, agent session (see LOG.md)._
 - Belief-diff ownership split with Utsab.
 - Per-step vs windowed labels for the rubric.
 - Whether drift and integration need LLM judges, and judge cost / subsampling policy.
-- Token definition for the compute axis (input + cache + reasoning + output, or reasoning + output only).
+- Compute axis DECIDED 2026-12-17: report both total tokens (input + cache + reasoning + output) and list-price USD.
+- Frontier tier (non-Anthropic): proposed `openai/gpt-6.2-sol`, zork1 off/enforced/state, 5 seeds, pilot first (LOG.md 2026-12-17). Awaiting approval.
 - Baseline model: is gpt-oss-120b adequate for long-context coherence. Which current open-weight model replaces or joins it.
 - Whether Utsab's branching simulator becomes the matched-comparison method.
 - With-clues vs no-clues as a labelled axis.

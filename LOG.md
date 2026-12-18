@@ -737,3 +737,14 @@ Work breakdown, each item one session or less, in order. Items 1-6 need no API s
 - "state_w10 holds zork1 score at 7 to 8 times fewer tokens" is true for tokens and misleading as a saving; see point 3. README and Status corrected.
 
 Next: item 3 (RQ5 decorrelation). Score checkpoints must use best score so far, because of point 4.
+
+### 2026-12-17 (later): compute axis decided; frontier-tier proposal (not launched)
+
+**Decision (user):** report both compute axes, total tokens and list-price USD, in every matched comparison. Open decision on the token definition is closed.
+
+**Proposal for item 7, awaiting approval. No spend yet.** Grid: zork1, off / enforced / state, seeds 0-4, 15 runs, 300-step cap, same probe (haiku-4.5 reader, cadence 5).
+- Prices per Mtok (uncached in / cache read / out), OpenRouter public model list fetched 2026-12-17 [verified]: `openai/gpt-6.2-sol` 2 / 0.10 / 10 (identical to sonnet-5.5); `google/gemini-4-neon` 3 / 0.15 / 15; `openai/gpt-6.3-astra` 8 / 0.40 / 40.
+- Run shape from the sonnet-5.5 zork1 arms [verified, raw logs]: 0.04M uncached input, 5.6-6.3M cache reads, 0.08-0.09M output per run. Deepseek emits 0.4-0.95M output per run, so output is the uncertain term for a reasoning model.
+- Estimate [unverified]: gpt-6.2-sol $1.6 per run if it behaves like sonnet-5.5, up to ~$7 with deepseek-level output: $24-100 for 15 runs. Probes ~$13-17 (30 probe files cost $26.16 at list on 2026-12-15). gemini-4-neon is 1.5x that. gpt-6.3-astra is 4x and does not fit the key ($113.54).
+- Main risk: cache hit rate. Sonnet-5.5 ran at ~99% cache reads. At 0% the same run costs ~$12 on gpt-6.2-sol. So step one is a pilot: 1 seed x 3 arms, hard stop $20, read cache rate and output tokens, then re-estimate before the other 12 runs.
+- Default pick: `openai/gpt-6.2-sol`, because the price card equals sonnet-5.5 and the USD axis stays comparable. These models postdate my knowledge; the tier is read from price and release date, not from benchmarks I have checked.
