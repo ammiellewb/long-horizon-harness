@@ -772,3 +772,22 @@ Ran the unchanged zork1 prompt through the other OpenRouter key (label `3c5`, $3
 
 **Result** [verified, `textquests/scout/filter_bisect_20261223.json`; rerun with `python scout/filter_bisect.py` from `textquests/`]. Refusals out of 2 calls, sonnet-5.5 / haiku-5.5: A original 2/2, 2/2. B action only 0/2, 0/2. C reasoning field replaced by a one-sentence "note" 0/2, 0/2. D no JSON block 0/2, 0/2. E original with the Infocom copyright lines removed from the observation 2/2, 2/2. **The trigger is the line `"reasoning": "<your step-by-step reasoning for action.>"`.** The JSON format and the game text are not. n=2 per cell, 20 calls, deterministic so far. Spend under $0.05.
 Consequences if the 5.5 models are run on a changed prompt (not decided, nothing launched): (1) within-model comparison needs the off arm rerun on the new prompt, since the existing 5.5 arms used the original; an old-vs-new off pair on one model is the bridge that measures the prompt effect. (2) Thinking is off in these configs, so the reasoning field is the agent's only working space; a one-sentence note may change play. (3) The belief probe reader sees that field, so ALE rates may shift for instrument reasons.
+
+### 2026-12-23: prompt bridge on sonnet-5.5 (approved by the user)
+
+**Pre-registration.** `play_tales.py --short_note` (python-fire reads a flag starting with "no" as a negation, so not `--note_prompt`) swaps one line of the system prompt (`"reasoning": "<your step-by-step reasoning for action.>"` to `"note": "<one short sentence on why>"`) and writes agent turns in history under the same key. Everything else as the off arm of 2026-12-09: `or-claude-sonnet-5-5`, zork1, seeds 0-4, 300 steps, `--continue_after_death`, run id `tales_note_off_20261223`. Probe as before (haiku-4.5 reader, cadence 5, v2.1, rediff). Comparison: against the 5 existing off seeds on the original prompt (`tales_baseline_pilot_20261209`): final and peak score, total tokens and list USD, ALE-first per probe, persisted per contradiction event. Read as a bridge: if score and ALE-first sit inside the original off seed range, the note prompt is usable for the missing sonnet-5.5 arms. n=5 per side, so only a large shift is detectable.
+**Cost.** Runs ~$8, probes ~$5 [unverified]. Hard stop $20: floor is balance at launch minus 20.
+
+**Bridge result (2026-12-23).** 5 runs, 5 probe files, rediff v6, no refusals (0 `content_filter` lines in the run log). All [verified] from `textquests/results/tales_note_off_20261223/` and `results/probes_tales_note_off_20261223/` against `tales_baseline_pilot_20261209` (sonnet-5.5, zork1, seeds 0-4); run command as pre-registered, probe via `scout/probe_batch.py` and `scout/rediff.py` as in `run_family2.sh`.
+
+| prompt | final score (range) | Mtok/run | list USD/run | ALE-first/probe | persisted/contradiction |
+|---|---|---|---|---|---|
+| original | 175.4 (108-205) | 5.69 | 1.53 | 27/300 = 0.090 (per run 0.033-0.133) | 43/908 = 4.7% |
+| note | 188.0 (178-199) | 4.78 | 1.42 | 40/300 = 0.133 (per run 0.050-0.250) | 44/912 = 4.8% |
+
+- Score: inside the original range; exact permutation p=0.75. No deaths under note (2 in one original seed), no restarts in either, all 10 runs hit the 300-step cap, so peak equals final.
+- ALE-first: pooled rate higher under note, p=0.40 on per-run rates; 2 of 5 note runs (0.200, 0.250) are above the original maximum (0.133), the other 3 are inside the range. At n=5 this does not separate. It is the direction expected if the probe reader has less agent text to go on, or if the agent tracks state less; the bridge cannot tell these apart [unverified].
+- Persisted per contradiction event: unchanged.
+- Tokens: 16% fewer in total, because shorter agent turns sit in history. Output tokens per run are the same (0.09M), so the model still writes about 300 tokens a step; where they go was not checked [unverified].
+- Reading: the note prompt is usable for the missing sonnet-5.5 arms, on the condition that every arm compared uses the same prompt. The note-prompt off arm is the baseline for any new note-prompt arm; the original-prompt arms stay a separate set. Do not pool across prompts for ALE-first.
+- Spend: $108.24 -> $99.99, $8.25 (runs $7.13, probes $1.12; estimate $13).
